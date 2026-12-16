@@ -323,3 +323,10 @@ test('{name} and {short} are allowed in any line, other placeholders are not', (
   const s = c.questions.find((q) => q.share); s.h = 'Hello {company-name}, meet {short}.'; assert.equal(cleanContent(c).ok, true);
   s.h = 'Hello {bogus}.'; assert.equal(cleanContent(c).ok, false);
 });
+
+test('the keeper page script is valid JavaScript', () => {
+  const html = readFileSync(new URL('../src/admin.html', import.meta.url), 'utf8');
+  const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.ok(scripts.length > 0);
+  scripts.forEach((code) => assert.doesNotThrow(() => new vm.Script(code)));
+});
