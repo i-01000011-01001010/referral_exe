@@ -1,0 +1,66 @@
+# REFERRAL.EXE: static site (public/) plus a small Worker for the visit log, the keeper's page and the saved wording.
+#
+# THIS FILE IS A TEMPLATE AND IS SAFE TO PUBLISH. Do not put your real values in it.
+# Make your own copy and keep that out of git (it is already in .gitignore):
+#
+#   copy wrangler.toml wrangler.private.toml          (PowerShell)    cp wrangler.toml wrangler.private.toml
+#
+# Edit the copy, then use it for every wrangler command by adding  -c wrangler.private.toml  for example:
+#   npx wrangler d1 create <your-database-name>
+#   npx wrangler d1 migrations apply <your-database-name> --remote -c wrangler.private.toml
+#   npx wrangler deploy -c wrangler.private.toml
+# Full steps: docs/SETUP.md
+
+# A name for the Worker (letters, numbers, hyphens). It becomes <name>.<your-subdomain>.workers.dev if you use no custom domain.
+name = "referral-exe"
+main = "src/index.js"
+compatibility_date = "2026-08-20"
+
+# YOUR ADDRESS. To serve the site from your own domain, remove the # from the next line and set the host name
+# (the domain must already be in your Cloudflare account). Leave it commented to use the workers.dev address.
+# routes = [{ pattern = "referral.example.com", custom_domain = true }]
+
+# The page is built into .site/ from public/ plus your settings file (name, address, links, your own wording).
+# `wrangler deploy` and `wrangler dev` run this first. Point it at your settings file, for example:
+#   command = "node scripts/build.mjs private/site.config.json"
+# With no path it reads site.config.json, then site.config.example.json.
+[build]
+command = "node scripts/build.mjs"
+
+# Only these paths run the Worker first; everything else is served straight from the built folder.
+[assets]
+directory = "./.site"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/admin", "/admin/*"]
+
+# The keeper's page is an HTML file imported as text.
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+# YOUR DATABASE. Create it once, then paste its id below:
+#   npx wrangler d1 create your-database-name
+[[d1_databases]]
+binding = "DB"
+database_name = "your-database-name"
+database_id = "PASTE-THE-DATABASE-ID-HERE"
+migrations_dir = "migrations"
+
+# Once a day: delete visit records older than RETENTION_DAYS.
+[triggers]
+crons = ["17 4 * * *"]
+
+[vars]
+TRACKING = "on"           # "off" switches the visit log off for good (the keeper's page cannot turn it back on); leave "on" and use the keeper's switch
+ADMIN_TZ = "UTC"          # the time zone the keeper's "day" boundaries use, e.g. "America/New_York"
+RETENTION_DAYS = "365"    # how long visit records are kept
+
+# Secrets for the keeper's page. Set each once with  npx wrangler secret put NAME -c wrangler.private.toml  and never write them in a file.
+# Until all three exist the keeper's page answers "not set up" and nothing else is exposed:
+#   ACCESS_TEAM_DOMAIN   e.g. yourteam.cloudflareaccess.com
+#   ACCESS_AUD           the Access application's AUD tag
+#   ADMIN_EMAILS         comma separated emails allowed in
+# Optional secret: DISCORD_WEBHOOK_URL (a Discord channel webhook). With it, a short notice goes out once per visit when someone
+# reaches the end, and once when they open the resume. Without it, nothing is sent.
+# Cloudflare Access must also protect the paths  <your host>/admin*  and  <your host>/api/admin/*  (see docs/SETUP.md).

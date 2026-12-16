@@ -1,0 +1,12 @@
+# built page and your own settings: never commit these
+.site/
+private/
+wrangler.private.toml
+site.config.json
+.dev.vars
+.env
+.env.*
+node_modules/
+.wrangler/
+.DS_Store
+*.log

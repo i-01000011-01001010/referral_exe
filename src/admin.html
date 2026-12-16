@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Keeper | REFERRAL.EXE</title>
+<style>
+:root{--ink:#14123a;--ink2:#231c3a;--panel:#1c1950;--panel2:#262266;--gold:#ffcc33;--goldHi:#ffe58a;--glass:#7fd0f0;--glassDk:#2f8fb8;--ok:#5ce08a;--bad:#ff6b7a;--txt:#ece6f8;--mute:#9a94c8;--cream:#efe6cf}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--ink)}
+body{margin:0;min-height:100vh;color:var(--txt);font:15px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--glass)}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 14px 90px}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--panel);border:3px solid var(--panel2);box-shadow:4px 4px 0 #0007}
+h1{margin:0;font-size:18px;letter-spacing:.08em;color:var(--goldHi)}
+h1 small{display:block;font-size:11px;color:var(--mute);letter-spacing:.06em;font-weight:400;margin-top:2px}
+.who{font-size:12px;color:var(--mute)}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
+.tab{background:var(--panel);border:3px solid var(--panel2);border-bottom:0;color:var(--mute);padding:8px 14px;font-weight:700;font-size:13px;letter-spacing:.06em;cursor:pointer;text-transform:uppercase}
+.tab[aria-selected="true"]{background:var(--ink2);color:var(--glass);border-color:var(--glassDk)}
+.glass{background:var(--ink2);border:3px solid var(--glassDk);padding:16px;min-height:360px}
+h2{margin:0 0 10px;font-size:13px;letter-spacing:.12em;color:var(--glass);text-transform:uppercase}
+h3{margin:18px 0 6px;font-size:12px;letter-spacing:.1em;color:var(--goldHi);text-transform:uppercase}
+p.hint,.hint{color:var(--mute);font-size:12px;margin:4px 0 8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--panel);border:3px solid var(--glassDk);padding:10px 12px}
+.tile .n{font-size:28px;font-weight:800;color:var(--goldHi);line-height:1.1}
+.tile .l{font-size:11px;letter-spacing:.08em;color:var(--mute);text-transform:uppercase;margin-top:4px}
+.tile .s{font-size:12px;color:var(--glass)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:var(--panel);border:3px solid var(--panel2);padding:12px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;text-align:left;font-size:11px;letter-spacing:.08em;color:var(--mute);text-transform:uppercase;padding:6px 8px;border-bottom:2px solid var(--panel2);white-space:nowrap;background:var(--panel)}
+td{padding:6px 8px;border-bottom:1px solid #2c2870;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.row{cursor:pointer}tr.row:hover td,tr.row:focus td{background:#27237a}
+tr.row:focus{outline:2px solid var(--glass);outline-offset:-2px}
+.yes{color:var(--ok);font-weight:700}.no{color:var(--mute)}.warn{color:var(--bad)}
+.key{background:var(--cream);color:var(--ink);border:3px solid var(--ink);padding:6px 12px;font-weight:800;font-size:13px;letter-spacing:.04em;cursor:pointer;box-shadow:0 3px 0 #000a}
+.key:hover{background:#fff3d8}.key:active{transform:translateY(2px);box-shadow:0 1px 0 #000a}
+.key.go{background:var(--ok)}.key.no{background:var(--bad);color:#fff}.key.gold{background:var(--gold)}.key.sm{padding:3px 8px;font-size:11px}
+.key[disabled]{opacity:.5;cursor:not-allowed}
+.key:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tab:focus-visible{outline:3px solid var(--glass);outline-offset:2px}
+input,select,textarea{background:var(--ink);border:2px solid var(--glassDk);padding:6px 8px;width:100%}
+textarea{resize:vertical;min-height:64px;line-height:1.4}
+label{display:block;font-size:11px;letter-spacing:.08em;color:var(--mute);text-transform:uppercase;margin:8px 0 3px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+.filters>div{min-width:130px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:3px solid var(--glassDk);margin-bottom:12px}
+.bars .b{flex:1 1 0;min-width:3px;max-width:32px;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.bars i{display:block;background:var(--glass)}.bars i.f{background:var(--gold)}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--mute);margin:-6px 0 12px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;background:var(--glass)}.legend span.f::before{background:var(--gold)}
+.msg{padding:8px 10px;margin:10px 0;border:2px solid var(--glassDk);background:var(--panel)}
+.msg.bad{border-color:var(--bad);color:#ffd3d8}.msg.good{border-color:var(--ok)}
+.qcard{background:var(--panel);border:3px solid var(--panel2);padding:10px 12px;margin-bottom:12px}
+.qcard .top{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:4px}
+.qcard .top b{color:var(--goldHi)}
+.qcard.share{border-color:var(--glassDk)}.badge{display:inline-block;margin-left:8px;padding:1px 7px;background:var(--glass);color:var(--ink);font-size:10px;font-weight:800;letter-spacing:.08em}
+label.chk{text-transform:none;letter-spacing:0;font-size:13px;color:var(--txt);display:flex;gap:6px;align-items:center}label.chk input{width:auto}
+.linkbox{word-break:break-all;background:var(--ink2);border:2px solid var(--panel2);padding:6px 8px;margin:6px 0}
+.qgrid{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+@media(max-width:640px){.qgrid{grid-template-columns:1fr}}
+.count{font-size:11px;color:var(--mute);text-align:right}.count.over{color:var(--bad);font-weight:700}
+.timeline{list-style:none;margin:8px 0;padding:0}
+.timeline li{padding:4px 0 4px 10px;border-left:3px solid var(--glassDk)}
+.timeline time{color:var(--mute);margin-right:8px}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--panel);border-top:3px solid var(--gold);padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>KEEPER<small>REFERRAL.EXE visits, and the words the disk says</small></h1>
+    <div class="who"><span id="who">Checking sign-in...</span> &middot; <a href="/cdn-cgi/access/logout">Sign out</a> &middot; <a href="/" target="_blank" rel="noopener">Open the disk</a></div>
+  </header>
+  <nav id="tabs" role="tablist" aria-label="Sections"></nav>
+  <main id="main" class="glass" role="tabpanel" tabindex="-1"></main>
+</div>
+<div id="bar" hidden>
+  <span id="barmsg">You have unsaved changes.</span>
+  <input id="note" type="text" maxlength="120" placeholder="What changed? (optional)" aria-label="What changed" style="max-width:300px;width:auto;flex:1 1 200px">
+  <button class="key go" id="save" type="button">Save</button>
+  <button class="key" id="discard" type="button">Discard</button>
+</div>
+<script src="/content.js"></script>
+<script nonce="__NONCE__">
+(function () {
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+function h(tag, a) {
+  const e = document.createElement(tag);
+  if (a) for (const k in a) {
+    const v = a[k]; if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+    else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+    else if (k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (let i = 2; i < arguments.length; i++) [].concat(arguments[i]).forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+  return e;
+}
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Keeper': '1' }, body: JSON.stringify(body) };
+  const r = await fetch('/api/admin' + path, opt); let j = {};
+  try { j = await r.json(); } catch (e) { /* not json */ }
+  if (!r.ok || !j.ok) throw new Error(j.error || (r.status === 401 ? 'Signed out. Reload the page.' : 'Request failed (' + r.status + ')'));
+  return j;
+}
+
+/* ---------- small helpers ---------- */
+let TZ = 'UTC';
+const names = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { return null; } })();
+const country = c => { if (!c) return ''; try { return (names && names.of(c)) || c; } catch (e) { return c; } };
+const flag = c => c && /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt(0))) + ' ' : '';
+const where = v => [v.city, v.region, country(v.country)].filter(Boolean).join(', ') || 'Unknown';
+const fmt = ms => ms ? new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(ms) : '';
+const pct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '0%';
+const num = n => Number(n || 0).toLocaleString('en-US');
+const clone = o => JSON.parse(JSON.stringify(o));
+const builtin = clone(window.REFERRAL);
+let eff = null, stored = null, dirty = false, versions = [], qlookup = {};
+const put = (el, ...kids) => el.replaceChildren(...kids.flat().filter(c => c != null && c !== false));
+const msg = (text, kind) => h('div', { class: 'msg ' + (kind || ''), role: kind === 'bad' ? 'alert' : 'status', text });
+
+/* ---------- tabs ---------- */
+const TABS = [['activity', 'Activity'], ['visits', 'Visits'], ['visitors', 'Visitors'], ['shares', 'Share links'], ['words', 'Questions'], ['lines', 'Other lines'], ['history', 'History']];
+let current = 'activity', visitFilter = {};
+function drawTabs() {
+  const nav = $('#tabs'); nav.replaceChildren();
+  TABS.forEach(([id, label]) => nav.append(h('button', { class: 'tab', role: 'tab', type: 'button', 'aria-selected': String(id === current), onclick: () => go(id) }, label)));
+}
+async function go(id, filter) {
+  current = id; if (filter !== undefined) visitFilter = filter;
+  drawTabs(); const main = $('#main'); put(main, h('p', { class: 'hint', text: 'Loading...' }));
+  try { await ({ activity, visits, visitors, shares, words, lines, history }[id])(main); } catch (e) { put(main, msg(e.message, 'bad')); }
+}
+
+/* ---------- activity ---------- */
+let days = 30;
+async function activity(main) {
+  const d = await api('/overview?days=' + days), t = d.totals, ended = t.ended, st = await api('/settings');
+  await loadContent();
+  const range = h('select', { 'aria-label': 'Range', onchange: e => { days = Number(e.target.value); go('activity'); } }, [7, 30, 90, 365].map(n => h('option', { value: n, selected: n === days }, 'Last ' + n + ' days')));
+  const tile = (n, l, s) => h('div', { class: 'tile' }, h('div', { class: 'n', text: n }), h('div', { class: 'l', text: l }), s ? h('div', { class: 's', text: s }) : null);
+  const maxV = Math.max(1, ...d.daily.map(x => x.visits));
+  const bars = h('div', { class: 'bars', role: 'img', 'aria-label': 'Visits per day' }, d.daily.slice().reverse().map(x => h('div', { class: 'b', title: x.day + ': ' + x.visits + ' visits, ' + x.ended + ' reached the end' },
+    h('i', { style: 'height:' + Math.round((x.visits - x.ended) * 100 / maxV) + '%' }), h('i', { class: 'f', style: 'height:' + Math.round(x.ended * 100 / maxV) + '%' }))));
+  const dailyRows = d.daily.map(x => h('tr', { class: 'row', tabindex: 0, onclick: () => go('visits', { day: x.day }), onkeydown: e => { if (e.key === 'Enter') go('visits', { day: x.day }); } },
+    h('td', { text: x.day }), h('td', { class: 'n', text: x.people }), h('td', { class: 'n', text: x.visits }), h('td', { class: 'n', text: x.questions }),
+    h('td', { class: 'n', text: x.asked }), h('td', { class: 'n', text: x.oracle }), h('td', { class: 'n yes', text: x.ended + ' (' + pct(x.ended, x.visits) + ')' }), h('td', { class: 'n', text: x.resumed })));
+  const pop = d.popular.map(p => h('tr', {}, h('td', { text: qlookup[p.id] || p.id }), h('td', { class: 'n', text: p.n })));
+  const lim = h('input', { id: 'lim', type: 'number', min: 1, max: 10000000, placeholder: 'No limit', value: st.limit ? st.limit.n : '', style: 'max-width:150px' });
+  const per = h('select', { id: 'per' }, [['day', 'visits a day (starts again tomorrow)'], ['total', 'visits in total (stays off until you turn it on)']].map(([v, l]) => h('option', { value: v, selected: !!st.limit && st.limit.per === v }, l)));
+  const limMsg = h('div');
+  const logCard = h('div', { class: 'card', style: 'margin-bottom:12px' },
+    h('div', { style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between' },
+      h('div', {}, h('b', { class: st.tracking ? 'yes' : 'warn', text: st.tracking ? 'Visit log is ON' : 'Visit log is OFF' }),
+        h('div', { class: 'hint', text: st.tracking ? 'New visits, questions and landings are being recorded.' : 'Nothing new is being recorded: no visits, no questions, no end-of-fall notices. What was already recorded stays.' })),
+      st.forced ? h('span', { class: 'hint', text: 'Turned off in wrangler.toml (TRACKING = off). Change it there to turn it back on.' })
+        : h('button', { class: 'key ' + (st.tracking ? 'no' : 'go'), type: 'button', onclick: async () => { if (!st.tracking || confirm('Stop recording visits? Nothing new will be logged until you turn it back on.')) { await api('/settings/tracking', { on: !st.tracking }); go('activity'); } } }, st.tracking ? 'Turn off' : 'Turn on')),
+    h('div', { class: 'filters', style: 'margin-top:10px' },
+      h('div', {}, h('label', { for: 'lim', text: 'Stop recording after this many visits' }), lim),
+      h('div', {}, h('label', { for: 'per', text: 'Counted' }), per),
+      h('button', { class: 'key gold', type: 'button', onclick: async () => { try { await api('/settings/limit', { n: Number(lim.value) || 0, per: per.value }); go('activity'); } catch (e) { put(limMsg, msg(e.message, 'bad')); } } }, 'Save limit'),
+      st.limit ? h('button', { class: 'key', type: 'button', onclick: async () => { await api('/settings/limit', { n: 0 }); go('activity'); } }, 'Remove limit') : null),
+    limMsg,
+    h('div', { class: 'hint', text: st.limit ? (st.reached ? 'Limit reached: ' + (st.limit.per === 'day' ? 'new visits are not recorded until tomorrow.' : 'the visit log switched itself off. Raise or remove the limit, then turn it on.') : 'Counted so far: ' + st.count + ' of ' + st.limit.n + (st.limit.per === 'day' ? ' today.' : ' in total.')) : 'No limit set. Leave the number empty and press Save limit to have none.' }),
+    h('div', { class: 'hint', text: 'A change takes effect within about 30 seconds. Visitors can also opt out on their own with Do Not Track, and you can keep your own browser out with ?notrack=1.' }));
+  put(main, logCard,
+    h('div', { class: 'filters' }, h('div', {}, h('label', { text: 'Range' }), range)),
+    h('div', { class: 'tiles' },
+      tile(num(t.people), 'People', t.came_back + ' came back'), tile(num(t.visits), 'Visits'),
+      tile(pct(t.asked, t.visits), 'Asked a question', t.asked + ' of ' + t.visits), tile(t.visits ? (t.questions / t.visits).toFixed(1) : '0', 'Questions per visit'),
+      tile(pct(ended, t.visits), 'Reached the end', ended + ' landed' + (t.ended_all ? ', ' + t.ended_all + ' with every question asked' : '')),
+      tile(num(t.oracle), 'Reached oracle mode'), tile(num(t.resumed), 'Opened the résumé')),
+    h('h2', { text: 'Visits per day' }), bars, h('div', { class: 'legend' }, h('span', { text: 'Visits' }), h('span', { class: 'f', text: 'Reached the end' })),
+    h('h2', { text: 'Day by day' }), h('p', { class: 'hint', text: 'Days are in ' + TZ + '. Tap a day to see its visits. "People" counts each browser once a day.' }),
+    h('div', { class: 'card' }, d.daily.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Day', 'People', 'Visits', 'Questions', 'Asked 1+', 'Oracle', 'Reached the end', 'Resume'].map((x, i) => h('th', { class: i ? 'n' : '', text: x })))), h('tbody', {}, dailyRows)) : h('p', { class: 'hint', text: 'No visits in this range yet.' })),
+    h('div', { class: 'cols', style: 'margin-top:16px' },
+      h('div', { class: 'card' }, h('h2', { text: 'Where from' }), table(['Country', 'Visits', 'People', 'Ended'], d.countries.map(c => [flag(c.country) + (country(c.country) || 'Unknown'), c.visits, c.people, c.ended]))),
+      h('div', { class: 'card' }, h('h2', { text: 'Cities' }), table(['City', 'Visits'], d.cities.map(c => [[c.city, c.region, c.country].filter(Boolean).join(', '), c.visits]))),
+      h('div', { class: 'card' }, h('h2', { text: 'Questions people asked' }), pop.length ? h('table', {}, h('tbody', {}, pop)) : h('p', { class: 'hint', text: 'None yet.' })),
+      h('div', { class: 'card' }, h('h2', { text: 'Devices' }), table(['Device', 'Visits'], d.devices.map(c => [c.device || 'Unknown', c.visits])), h('h3', { text: 'Linked from' }), d.referrers.length ? table(['Site', 'Visits'], d.referrers.map(c => [c.referrer, c.visits])) : h('p', { class: 'hint', text: 'Direct visits, or links that hide where they came from.' }))));
+}
+function table(head, rows) {
+  if (!rows.length) return h('p', { class: 'hint', text: 'Nothing yet.' });
+  return h('table', {}, h('thead', {}, h('tr', {}, head.map((x, i) => h('th', { class: i ? 'n' : '', text: x })))), h('tbody', {}, rows.map(r => h('tr', {}, r.map((c, i) => h('td', { class: i ? 'n' : '', text: c }))))));
+}
+
+/* ---------- visits ---------- */
+let rows = [], more = false;
+async function visits(main) {
+  await loadContent();
+  const f = visitFilter, mk = (id, label, el) => h('div', {}, h('label', { for: id, text: label }), el);
+  const day = h('input', { id: 'fd', type: 'date', value: f.day || '' }), cty = h('input', { id: 'fc', type: 'text', maxlength: 2, placeholder: 'US', value: f.country || '' });
+  const end = h('select', { id: 'fe' }, [['', 'Any'], ['1', 'Reached the end'], ['0', 'Did not reach it']].map(([v, l]) => h('option', { value: v, selected: (f.ended || '') === v }, l)));
+  const out = h('div', { class: 'card' }), detail = h('div');
+  const apply = () => go('visits', { day: day.value, country: cty.value.trim(), ended: end.value, visitor: f.visitor, share: f.share });
+  put(main, 
+    h('div', { class: 'filters' }, mk('fd', 'Day', day), mk('fc', 'Country code', cty), mk('fe', 'Ended', end), h('button', { class: 'key gold', type: 'button', onclick: apply }, 'Filter'),
+      h('button', { class: 'key', type: 'button', onclick: () => go('visits', {}) }, 'Clear'), h('button', { class: 'key', type: 'button', onclick: () => csv() }, 'Download CSV')),
+    f.visitor ? msg('Showing one visitor (' + f.visitor.slice(0, 6) + ').') : null, f.share ? msg('Showing visits from share link ' + f.share + '.') : null, detail, out);
+  rows = []; await page(out, detail, 0);
+}
+function qs(f, offset) { const p = new URLSearchParams({ limit: 40, offset }); ['day', 'country', 'ended', 'visitor', 'share'].forEach(k => { if (f[k]) p.set(k, f[k]); }); return p.toString(); }
+async function page(out, detail, offset) {
+  const d = await api('/visits?' + qs(visitFilter, offset)); rows = rows.concat(d.visits); more = d.more;
+  const body = rows.map(v => h('tr', { class: 'row', tabindex: 0, onclick: () => showVisit(v.id, detail), onkeydown: e => { if (e.key === 'Enter') showVisit(v.id, detail); } },
+    h('td', { text: fmt(v.started_at) }), h('td', {}, v.visitor_id.slice(0, 6), v.came_back ? h('span', { class: 'hint', text: ' back' }) : null, v.note ? h('div', { class: 'hint', text: v.note }) : null),
+    h('td', { text: flag(v.country) + where(v) }), h('td', { text: v.device || '' }), h('td', { class: 'n', text: v.questions }),
+    h('td', { class: v.oracle ? 'yes' : 'no', text: v.oracle ? 'yes' : '-' }), h('td', { class: v.landed ? 'yes' : 'no', text: v.landed ? 'yes' + (v.unasked_last != null ? ' (' + v.unasked_last + ' left)' : '') : '-' }),
+    h('td', { class: 'n', text: v.falls }), h('td', { class: v.resume_clicks ? 'yes' : 'no', text: v.resume_clicks ? 'yes' : '-' }), h('td', { text: v.company || '' })));
+  put(out, rows.length ? h('table', {}, h('thead', {}, h('tr', {}, ['When', 'Who', 'Where', 'Device', 'Asked', 'Oracle', 'Reached the end', 'Falls', 'Resume', 'Share link'].map((x, i) => h('th', { class: i === 4 || i === 7 ? 'n' : '', text: x })))), h('tbody', {}, body)) : h('p', { class: 'hint', text: 'No visits match.' }),
+    more ? h('p', {}, h('button', { class: 'key', type: 'button', onclick: () => page(out, detail, rows.length) }, 'Load more')) : null);
+}
+async function showVisit(id, box) {
+  const d = await api('/visit?id=' + id), v = d.visit, t0 = d.events.length ? d.events[0].at : v.started_at;
+  const text = e => ({ open: 'Opened the page', ask: 'Asked: ' + (qlookup[e.detail] || e.detail), oracle: 'Asked every question and reached oracle mode', tap: 'Tapped the oracle', land: 'The disk landed' + (e.detail === '0' ? ', every question asked' : e.detail ? ', ' + e.detail + ' unasked' : ''), again: 'Pressed fall again', resume: 'Opened the résumé', folio: 'Opened the portfolio' }[e.kind] || e.kind);
+  const mm = ms => Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0');
+  const note = h('input', { type: 'text', maxlength: 200, 'aria-label': 'Note about this visitor', placeholder: 'A note (for example: recruiter at ...)', value: '' });
+  const info = await api('/visits?visitor=' + v.visitor_id + '&limit=1').catch(() => null);
+  note.value = (info && info.visits[0] && info.visits[0].note) || '';
+  put(box, h('div', { class: 'card', style: 'margin-bottom:12px', tabindex: -1, id: 'vd' },
+    h('div', { class: 'top', style: 'display:flex;justify-content:space-between;gap:8px' }, h('h2', { text: fmt(v.started_at) + ' from ' + flag(v.country) + where(v) }), h('button', { class: 'key sm', type: 'button', onclick: () => box.replaceChildren() }, 'Close')),
+    h('p', { class: 'hint', text: 'Visitor ' + v.visitor_id.slice(0, 6) + (v.came_back ? ' (had been here before)' : '') + ' on ' + (v.device || 'unknown device') + (v.referrer ? ', linked from ' + v.referrer : '') + (v.company ? ', through the share link for ' + v.company : '') }),
+    h('ul', { class: 'timeline' }, d.events.map(e => h('li', {}, h('time', { text: '+' + mm(e.at - t0) }), text(e)))),
+    h('div', { class: 'filters' }, h('div', { style: 'flex:1 1 260px' }, h('label', { text: 'Note' }), note),
+      h('button', { class: 'key', type: 'button', onclick: async () => { await api('/visitor/note', { id: v.visitor_id, note: note.value }); box.append(msg('Note saved.', 'good')); } }, 'Save note'),
+      h('button', { class: 'key', type: 'button', onclick: () => go('visits', { visitor: v.visitor_id }) }, 'All visits by this browser'),
+      h('button', { class: 'key no', type: 'button', onclick: async () => { if (confirm('Delete everything recorded for this browser? This cannot be undone.')) { await api('/visitor/delete', { id: v.visitor_id }); go('visits', {}); } } }, 'Delete this visitor'))));
+  $('#vd').scrollIntoView({ block: 'nearest' });
+}
+function csv() {
+  const cols = ['started_at', 'visitor', 'city', 'region', 'country', 'device', 'referrer', 'came_back', 'falls', 'questions', 'oracle', 'landed', 'unasked_last', 'resume_clicks', 'share_link'];
+  const esc = x => { const s = String(x == null ? '' : x); return /^[=+@-]/.test(s) ? "'" + s : s; };
+  const line = a => a.map(x => '"' + esc(x).replace(/"/g, '""') + '"').join(',');
+  const body = rows.map(v => line([new Date(v.started_at).toISOString(), v.visitor_id.slice(0, 6), v.city, v.region, v.country, v.device, v.referrer, v.came_back, v.falls, v.questions, v.oracle, v.landed, v.unasked_last, v.resume_clicks, v.company]));
+  const a = h('a', { href: URL.createObjectURL(new Blob([[line(cols)].concat(body).join('\n')], { type: 'text/csv' })), download: 'referral-visits.csv' }); document.body.append(a); a.click(); a.remove();
+}
+
+/* ---------- share links ---------- */
+async function shares(main) {
+  const d = await api('/shares'), company = h('input', { id: 'sc', type: 'text', maxlength: 30, placeholder: 'Apple' }), out = h('div'), made = h('div');
+  const link = c => location.origin + '/?s=' + c;
+  const copy = async (c, btn) => { try { await navigator.clipboard.writeText(link(c)); btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy link'; }, 1500); } catch (e) { btn.textContent = 'Select and copy it'; } };
+  const make = async () => {
+    try {
+      const r = await api('/share', { company: company.value }); company.value = '';
+      const cp = h('button', { class: 'key gold sm', type: 'button' }, 'Copy link'); cp.addEventListener('click', () => copy(r.code, cp));
+      put(made, msg('Link made for ' + r.company + '.', 'good'), h('div', { class: 'linkbox', text: link(r.code) }), cp);
+      shares(main);
+    } catch (e) { put(made, msg(e.message, 'bad')); }
+  };
+  put(main, h('h2', { text: 'Share links' }),
+    h('p', { class: 'hint', text: 'Make a link for a company. When someone opens it, the disk greets that company and offers the questions marked SHARE LINK ONLY (written in the Questions tab). Their visits are counted against the link. Revoking a link turns it back into the plain site.' }),
+    h('div', { class: 'filters' }, h('div', {}, h('label', { for: 'sc', text: 'Company name (30 characters at most)' }), company), h('button', { class: 'key gold', type: 'button', onclick: make }, 'Make link')), made,
+    h('div', { class: 'card' }, d.shares.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Company', 'Link', 'Made', 'People', 'Visits', 'Asked', 'Oracle', 'Reached the end', 'Resume', 'Last opened', ''].map((x, i) => h('th', { class: i > 2 && i < 9 ? 'n' : '', text: x })))),
+      h('tbody', {}, d.shares.map(s => { const cp = h('button', { class: 'key sm', type: 'button' }, 'Copy link'); cp.addEventListener('click', () => copy(s.code, cp));
+        return h('tr', {}, h('td', {}, s.company, s.revoked ? h('span', { class: 'badge', text: 'REVOKED' }) : null), h('td', { text: '?s=' + s.code }), h('td', { text: fmt(s.created_at) }),
+          h('td', { class: 'n', text: s.people }), h('td', { class: 'n', text: s.visits }), h('td', { class: 'n', text: s.questions }), h('td', { class: 'n ' + (s.oracle ? 'yes' : 'no'), text: s.oracle || '-' }),
+          h('td', { class: 'n ' + (s.ended ? 'yes' : 'no'), text: s.ended || '-' }), h('td', { class: 'n ' + (s.resumed ? 'yes' : 'no'), text: s.resumed || '-' }), h('td', { text: s.last_at ? fmt(s.last_at) : 'never' }),
+          h('td', {}, cp, ' ', h('button', { class: 'key sm', type: 'button', onclick: () => go('visits', { share: s.code }) }, 'Visits'), ' ',
+            h('button', { class: 'key sm ' + (s.revoked ? 'go' : 'no'), type: 'button', onclick: async () => { if (s.revoked || confirm('Revoke the link for ' + s.company + '? It will open the plain site.')) { await api('/share/revoke', { code: s.code, revoked: !s.revoked }); go('shares'); } } }, s.revoked ? 'Restore' : 'Revoke'))); }))) : h('p', { class: 'hint', text: 'No links yet.' })));
+}
+
+/* ---------- visitors ---------- */
+async function visitors(main) {
+  const d = await api('/visitors?limit=100');
+  put(main, h('h2', { text: 'Visitors (one per browser)' }), h('p', { class: 'hint', text: 'Newest first. Tap one to see its visits.' }),
+    h('div', { class: 'card' }, d.visitors.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Visitor', 'Where', 'First seen', 'Last seen', 'Visits', 'Questions', 'Reached the end', 'Note'].map((x, i) => h('th', { class: i > 3 && i < 7 ? 'n' : '', text: x })))),
+      h('tbody', {}, d.visitors.map(v => h('tr', { class: 'row', tabindex: 0, onclick: () => go('visits', { visitor: v.id }), onkeydown: e => { if (e.key === 'Enter') go('visits', { visitor: v.id }); } },
+        h('td', { text: v.id.slice(0, 6) }), h('td', { text: flag(v.country) + where(v) }), h('td', { text: fmt(v.first_seen) }), h('td', { text: fmt(v.last_seen) }), h('td', { class: 'n', text: v.visits }),
+        h('td', { class: 'n', text: v.questions }), h('td', { class: 'n ' + (v.ended ? 'yes' : 'no'), text: v.ended ? v.ended + ' of ' + v.visits : '-' }), h('td', { text: v.note || '' }))))) : h('p', { class: 'hint', text: 'Nobody yet.' })),
+    d.more ? msg('Showing the newest 100.') : null);
+}
+
+/* ---------- the words ---------- */
+async function loadContent() {
+  if (eff) return;
+  const d = await api('/content'); stored = d.content; versions = d.versions;
+  window.REFERRAL_APPLY(stored); eff = clone(window.REFERRAL);
+  eff.questions.concat(builtin.questions).forEach(q => { qlookup[q.id] = qlookup[q.id] || q.q; });
+}
+function touch() { dirty = true; $('#bar').hidden = false; $('#barmsg').textContent = 'You have unsaved changes.'; }
+function counter(el, max, soft) { const c = h('div', { class: 'count' }); const f = () => { const n = el.value.length; c.textContent = n + ' / ' + max; c.className = 'count' + (n > (soft || max) ? ' over' : ''); const d = /[–—]/.test(el.value); if (d) c.textContent += ' - remove the long dash'; if (d) c.className = 'count over'; }; el.addEventListener('input', f); f(); return c; }
+let uid = 0;
+function field(label, el, max, soft) { const id = 'f' + (++uid); el.id = id; return h('div', {}, h('label', { for: id, text: label }), el, counter(el, max, soft)); }
+/* ---------- export and import of the questions ---------- */
+const PH = '{company-name}', MAX_Q = 40;
+const qid = n => 'q' + String(n).padStart(2, '0');
+/** read a questions file (a { questions: [...] } object or a bare list). Returns { list } or { errors }, never half of one. */
+function parseQuestions(text) {
+  let data; try { data = JSON.parse(text); } catch (e) { return { errors: ['That file is not valid JSON (' + e.message + ').'] }; }
+  const arr = Array.isArray(data) ? data : data && Array.isArray(data.questions) ? data.questions : null;
+  if (!arr) return { errors: ['No list of questions found. The file needs a "questions" list.'] };
+  if (!arr.length) return { errors: ['The file has no questions in it.'] };
+  const errors = [], list = [];
+  arr.forEach((e, i) => {
+    const n = 'Question ' + (i + 1), bad = m => errors.push(n + ': ' + m);
+    if (!e || typeof e !== 'object' || Array.isArray(e)) return bad('is not a set of fields.');
+    const t = (k, max, label, empty) => {
+      let v = e[k] == null ? '' : e[k]; if (typeof v !== 'string') { bad('the ' + label + ' must be text.'); return null; }
+      v = v.replace(/\s+/g, ' ').trim();
+      if (!v && !empty) { bad('the ' + label + ' is empty.'); return null; }
+      if (v.length > max) { bad('the ' + label + ' is too long (' + v.length + ' of ' + max + ').'); return null; }
+      if (/[\u2013\u2014]/.test(v)) { bad('the ' + label + ' has a long dash. Use a comma, a full stop or a hyphen.'); return null; }
+      return v;
+    };
+    const id = e.id == null ? '' : String(e.id).trim(), share = e.share === true;
+    if (id && !/^q\d{2,4}$/.test(id)) bad('the id "' + id.slice(0, 12) + '" should look like q15 (or be left blank for a new one).');
+    const q = t('q', 120, 'button text'), tag = t('tag', 8, 'tag'), h = t('h', 90, 'headline'), b = t('b', 260, 'answer', true);
+    if (tag && !/^[A-Za-z0-9 .!?'&+-]{1,8}$/.test(tag)) bad('the tag can only use letters, numbers and a few marks.');
+    [['button text', q], ['headline', h], ['answer', b]].forEach(([label, v]) => {
+      if (!v) return;
+      const x = v.split(PH).join('').split('{name}').join('').split('{short}').join('').match(/\{[^}]*\}/);
+      if (share) { if (x) bad('the ' + label + ' has ' + x[0] + '. The placeholders are ' + PH + ', {name} and {short}.'); }
+      else if (v.indexOf(PH) >= 0) bad('the ' + label + ' uses ' + PH + ', so the question needs "share": true.');
+    });
+    list.push({ id, q, tag: (tag || '').toUpperCase(), h, b: b || '', share });
+  });
+  const seen = new Set(); list.forEach((x, i) => { if (x.id) { if (seen.has(x.id)) errors.push('Question ' + (i + 1) + ': the id ' + x.id + ' appears twice in the file.'); seen.add(x.id); } });
+  return errors.length ? { errors: errors.slice(0, 12).concat(errors.length > 12 ? ['...and ' + (errors.length - 12) + ' more.'] : []) } : { list };
+}
+/** put the file's questions into the editor (nothing is saved until Save). replace = drop the existing ones first. */
+function mergeQuestions(list, replace) {
+  const ids = Object.keys(qlookup).concat(eff.questions.map(q => q.id), builtin.questions.map(q => q.id), list.map(x => x.id).filter(Boolean));
+  let next = Math.max(0, ...ids.map(id => Number(id.slice(1)))) + 1;      // new ids always go above any id ever seen, so an id is never reused
+  const make = x => { const o = { id: x.id || qid(next++), q: x.q, tag: x.tag, h: x.h, b: x.b }; if (x.share) o.share = true; return o; };
+  let added = 0, updated = 0, removed = 0, out;
+  if (replace) { removed = eff.questions.length; out = list.map(x => { added++; return make(x); }); }
+  else {
+    out = eff.questions.map(q => q);
+    list.forEach(x => { const at = x.id ? out.findIndex(q => q.id === x.id) : -1; if (at >= 0) { out[at] = make(x); updated++; } else { out.push(make(x)); added++; } });
+  }
+  if (out.length > MAX_Q) return { error: 'That would make ' + out.length + ' questions. The most is ' + MAX_Q + '.' };
+  eff.questions = out; out.forEach(q => { qlookup[q.id] = qlookup[q.id] || q.q; });
+  return { added, updated, removed, total: out.length };
+}
+function exportQuestions() {
+  const data = {
+    format: 'referral-questions', version: 1, exported: new Date().toISOString(),
+    _readme: 'Edit, add or remove entries, then import this file in the keeper page (Questions tab). Each entry: id (keep it for an existing question, leave it out or blank for a new one), q = the button (120 characters at most), tag = the label on the disk (8 at most), h = the headline (90 at most), b = the answer (260 at most), share = true for a question only offered on share links (it may use ' + PH + '). No long dashes. Every answer is a statement about a real person to a real employer, so keep it true.',
+    questions: eff.questions.map(q => q.share ? { id: q.id, q: q.q, tag: q.tag, h: q.h, b: q.b, share: true } : { id: q.id, q: q.q, tag: q.tag, h: q.h, b: q.b })
+  };
+  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), download: 'referral-questions.json' }); document.body.append(a); a.click(); a.remove();
+}
+async function words(main) {
+  await loadContent();
+  const list = h('div');
+  const draw = () => {
+    list.replaceChildren(...eff.questions.map((q, i) => {
+      const inp = (k, tag, max, soft, rows) => { const el = h(tag, { value: q[k], rows }); el.addEventListener('input', () => { q[k] = k === 'tag' ? el.value.toUpperCase() : el.value; touch(); }); return field({ q: 'Button the visitor taps', tag: 'Label on the disk (8 letters)', h: 'Headline of the answer', b: 'The rest of the answer' }[k], el, max, soft); };
+      return h('div', { class: 'qcard' + (q.share ? ' share' : '') },
+        h('div', { class: 'top' }, h('span', {}, h('b', { text: (i + 1) + '. ' + q.id }), q.share ? h('span', { class: 'badge', text: 'SHARE LINK ONLY' }) : null), h('span', {},
+          h('button', { class: 'key sm', type: 'button', 'aria-label': 'Move up', disabled: i === 0, onclick: () => { [eff.questions[i - 1], eff.questions[i]] = [eff.questions[i], eff.questions[i - 1]]; touch(); draw(); } }, 'Up'), ' ',
+          h('button', { class: 'key sm', type: 'button', 'aria-label': 'Move down', disabled: i === eff.questions.length - 1, onclick: () => { [eff.questions[i + 1], eff.questions[i]] = [eff.questions[i], eff.questions[i + 1]]; touch(); draw(); } }, 'Down'), ' ',
+          h('button', { class: 'key sm no', type: 'button', onclick: () => { if (confirm('Remove this question?')) { eff.questions.splice(i, 1); touch(); draw(); } } }, 'Remove'))),
+        h('div', { class: 'qgrid' }, inp('q', 'input', 120), inp('tag', 'input', 8)), inp('h', 'input', 90), inp('b', 'textarea', 260, 230, 3),
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!q.share, onchange: e => { if (e.target.checked) q.share = true; else delete q.share; touch(); draw(); } }), ' Only for share links (can use {company-name})'));
+    }));
+  };
+  draw();
+  const file = h('input', { id: 'qfile', type: 'file', accept: '.json,application/json' }), imp = h('div');
+  const radio = (v, label, on) => h('label', { class: 'chk' }, h('input', { type: 'radio', name: 'qmode', value: v, checked: on }), ' ' + label);
+  const doImport = async () => {
+    const f = file.files && file.files[0];
+    if (!f) return put(imp, msg('Choose a file first.', 'bad'));
+    if (f.size > 200000) return put(imp, msg('That file is too big to be a list of questions.', 'bad'));
+    const res = parseQuestions(await f.text());
+    if (res.errors) return put(imp, msg('Nothing was imported.', 'bad'), h('ul', { class: 'hint' }, res.errors.map(e => h('li', { text: e }))));
+    const replace = document.querySelector('input[name=qmode]:checked').value === 'replace';
+    if (replace && !confirm('Replace all ' + eff.questions.length + ' existing questions with the ' + res.list.length + ' in this file? Nothing is saved until you press Save, and Discard puts everything back.')) return;
+    const r = mergeQuestions(res.list, replace);
+    if (r.error) return put(imp, msg('Nothing was imported. ' + r.error, 'bad'));
+    touch(); draw(); file.value = '';
+    put(imp, msg((replace ? 'Replaced the questions: ' + r.added + ' now, ' + r.removed + ' removed.' : 'Added ' + r.added + ' and updated ' + r.updated + '.') + ' That makes ' + r.total + '. Check them above, then press Save at the bottom. Nothing is live until you do.', 'good'));
+  };
+  const fall = h('input', { type: 'number', min: 60, max: 900, value: eff.fallSeconds, 'aria-label': 'Seconds the fall lasts', style: 'max-width:120px' });
+  fall.addEventListener('input', () => { eff.fallSeconds = Number(fall.value); touch(); });
+  put(main, h('h2', { text: 'Questions and answers' }),
+    h('p', { class: 'hint', text: 'These are the words the disk uses. {name} and {short} in any line become the person's full and short name. Questions marked SHARE LINK ONLY are offered only to people who open a share link, and {company-name} in them becomes that company. Each answer is a statement about a real person to a real employer, so keep it true. The question order here is the order they are offered, four at a time. Save at the bottom when done. No long dashes.' }),
+    list, h('p', {}, h('button', { class: 'key gold', type: 'button', onclick: () => { const n = Math.max(0, ...eff.questions.map(q => Number(q.id.slice(1)))) + 1; eff.questions.push({ id: 'q' + String(n).padStart(2, '0'), q: 'New question?', tag: 'NEW', h: 'Headline.', b: '' }); touch(); draw(); } }, 'Add a question'), ' ', h('button', { class: 'key', type: 'button', onclick: () => { const n = Math.max(0, ...eff.questions.map(q => Number(q.id.slice(1)))) + 1; eff.questions.push({ id: 'q' + String(n).padStart(2, '0'), share: true, q: 'Would he be right for us?', tag: 'NEW', h: 'Headline for {company-name}.', b: '' }); touch(); draw(); } }, 'Add a share link question')),
+    h('h3', { text: 'Export and import' }),
+    h('p', { class: 'hint', text: 'Download the questions as a file, read it over or add to it, then bring it back. Importing only fills in the lists above; nothing goes live until you press Save, and Discard undoes it.' }),
+    h('p', {}, h('button', { class: 'key', type: 'button', onclick: exportQuestions }, 'Download the questions')),
+    h('label', { for: 'qfile', text: 'File to import (.json)' }), file,
+    radio('add', 'Add to the existing questions (a question with a matching id is updated, new ones are added at the end)', true), radio('replace', 'Clear out the existing questions first, then use only the ones in the file', false),
+    h('p', {}, h('button', { class: 'key gold', type: 'button', onclick: doImport }, 'Import')), imp,
+    h('h3', { text: 'Order' }),
+    h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!eff.shuffleQuestions, onchange: e => { eff.shuffleQuestions = e.target.checked; touch(); } }), ' Offer the questions in a random order each fall (share link questions still come first)'),
+    h('h3', { text: 'How long the fall lasts' }), h('p', { class: 'hint', text: 'Seconds, from 60 to 900.' }), fall,
+    h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: eff.pauseOnQuestions !== false, onchange: e => { eff.pauseOnQuestions = e.target.checked; touch(); } }), ' Pause the clock while the question buttons are showing'),
+    h('h3', { text: 'Start over' }), h('p', { class: 'hint', text: 'Throws away every saved edit and goes back to the words built into the site. The old version stays in History.' }),
+    h('button', { class: 'key no', type: 'button', onclick: async () => { if (confirm('Go back to the built-in words?')) { await api('/content/reset', {}); eff = null; dirty = false; $('#bar').hidden = true; go('words'); } } }, 'Use the built-in words'));
+}
+
+/* ---------- the other lines ---------- */
+async function lines(main) {
+  await loadContent();
+  const one = (label, get, set, max, rows) => { const el = h(rows ? 'textarea' : 'input', { value: get(), rows }); el.addEventListener('input', () => { set(el.value); touch(); }); return field(label, el, max); };
+  const many = (label, key, max, hint) => { const el = h('textarea', { rows: Math.min(8, eff[key].length + 1), 'aria-label': label }); el.value = eff[key].join('\n'); el.addEventListener('input', () => { eff[key] = el.value.split('\n').map(s => s.trim()).filter(Boolean); touch(); }); return h('div', {}, h('label', { text: label }), hint ? h('p', { class: 'hint', text: hint }) : null, el); };
+  const oa = h('textarea', { rows: 12, 'aria-label': 'Oracle answers' }); oa.value = eff.oracleAnswers.map(a => a.join(' | ')).join('\n');
+  oa.addEventListener('input', () => { eff.oracleAnswers = oa.value.split('\n').map(s => s.trim()).filter(Boolean).map(s => { const p = s.split(' | '); return [(p[0] || '').trim(), (p[1] || '').trim(), (p[2] || 'y').trim() === 'm' ? 'm' : 'y']; }); touch(); });
+  put(main, h('h2', { text: 'Everything else the disk says' }),
+    h('p', { class: 'hint', text: 'Greetings, follow-ups, the oracle, and the landing. Save at the bottom when done. No long dashes.' }),
+    one('First thing it says', () => eff.opening, v => { eff.opening = v; }, 160), one('Introduction before the first question', () => eff.intro, v => { eff.intro = v; }, 200),
+    h('h3', { text: 'Greetings (picked from the visitor\'s clock)' }),
+    ...['morning', 'afternoon', 'evening', 'night', 'monday', 'friday', 'weekend'].map(k => one(k, () => eff.greetings[k], v => { eff.greetings[k] = v; }, 240, 2)),
+    h('h3', { text: 'Greeting on a share link' }), h('p', { class: 'hint', text: 'Used instead of the clock greeting when someone opens a share link. It must contain {company-name}.' }), one('Share link greeting', () => eff.shareGreeting || '', v => { eff.shareGreeting = v; }, 240, 2),
+    h('h3', { text: 'After each answer' }), many('Follow-up lines, one per line', 'followups', 160, 'The first line is used right after the first answer, then the rest take turns.'),
+    h('h3', { text: 'Oracle mode (every question asked, sky left)' }), one('Oracle introduction', () => eff.oracleIntro, v => { eff.oracleIntro = v; }, 260, 2), many('Prompts between oracle answers, one per line', 'oracleReprompts', 120),
+    h('label', { text: 'Oracle answers, one per line: headline | text | y or m' }), h('p', { class: 'hint', text: 'y is a yes nod, m is a maybe tilt. Example: Most likely. | For a disk, that is a firm yes. | y' }), oa,
+    h('h3', { text: 'The landing' }), many('When questions are left, one per line (must contain {n})', 'crashUnasked', 200, '{n} becomes the number of questions that went unasked.'), many('When every question was asked, one per line', 'crashAll', 200));
+}
+
+/* ---------- history ---------- */
+async function history(main) {
+  const [c, l] = await Promise.all([api('/content'), api('/log')]);
+  versions = c.versions;
+  put(main, h('h2', { text: 'Saved versions of the words' }), h('p', { class: 'hint', text: 'The newest 40. Restoring one makes it the live version (and is itself saved as a new version).' }),
+    h('div', { class: 'card' }, versions.length ? h('table', {}, h('thead', {}, h('tr', {}, ['When', 'Who', 'Note', ''].map(x => h('th', { text: x })))), h('tbody', {}, versions.map(v => h('tr', {}, h('td', { text: fmt(v.at) }), h('td', { text: v.who || '' }), h('td', { text: v.note || '' }),
+      h('td', {}, h('button', { class: 'key sm', type: 'button', onclick: async () => { if (confirm('Make this version live?')) { await api('/content/restore', { id: v.id }); eff = null; dirty = false; $('#bar').hidden = true; go('history'); } } }, 'Restore')))))) : h('p', { class: 'hint', text: 'Nothing saved yet. The site is using the words built into it.' })),
+    h('h2', { style: 'margin-top:18px', text: 'What the keeper did' }), h('div', { class: 'card' }, l.log.length ? table(['When', 'Who', 'What', 'Detail'].map(x => x), l.log.map(e => [fmt(e.at), e.who || '', e.action, e.detail || ''])) : h('p', { class: 'hint', text: 'Nothing yet.' })));
+}
+
+/* ---------- save bar ---------- */
+$('#save').addEventListener('click', async () => {
+  const b = $('#save'); b.disabled = true;
+  try { const r = await api('/content', { content: eff, note: $('#note').value }); stored = r.content; dirty = false; $('#note').value = ''; $('#barmsg').textContent = 'Saved. The live page picks it up within about 30 seconds.'; setTimeout(() => { if (!dirty) $('#bar').hidden = true; }, 4000); }
+  catch (e) { $('#barmsg').textContent = e.message; }
+  b.disabled = false;
+});
+$('#discard').addEventListener('click', () => { if (!dirty || confirm('Throw away your unsaved changes?')) { eff = null; dirty = false; $('#bar').hidden = true; go(current === 'words' || current === 'lines' ? current : 'activity'); } });
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- start ---------- */
+api('/me').then(m => { TZ = m.tz || 'UTC'; $('#who').textContent = m.email; go('activity'); }).catch(e => { $('#who').textContent = ''; $('#main').replaceChildren(msg(e.message, 'bad')); });
+drawTabs();
+})();
+</script>
+</body>
+</html>

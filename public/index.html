@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>REFERRAL.EXE | Your Name</title>
+<meta name="description" content="A floppy disk, falling, with a few good things to say about Your Name. Ask it anything a reference would be asked.">
+<meta name="theme-color" content="#1652c4">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<!-- The placeholder name and the placeholder address in this block are replaced from site.config.json when the site is built
+     (node scripts/build.mjs, which deploy and the preview server run for you). They are written out here because link previews cannot run scripts.
+     The preview card image is preview.jpg (1200 by 630); site.config.json can point at your own. -->
+<link rel="canonical" href="https://your-site.example/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="REFERRAL.EXE">
+<meta property="og:title" content="REFERRAL.EXE | A reference for Your Name">
+<meta property="og:description" content="A floppy disk, falling, with a few good things to say about Your Name. Ask it anything a reference would be asked.">
+<meta property="og:url" content="https://your-site.example/">
+<meta property="og:image" content="https://your-site.example/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A pixel art floppy disk falling through a blue sky, saying it is a reference for Your Name.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="REFERRAL.EXE | A reference for Your Name">
+<meta name="twitter:description" content="A floppy disk, falling, with a few good things to say about Your Name.">
+<meta name="twitter:image" content="https://your-site.example/preview.jpg">
+<style>
+  :root { color-scheme: dark; --bg: #14123a; }
+  html, body { background: var(--bg); }
+  [hidden] { display: none !important; }
+  noscript p { color: #ece6f8; font: 16px/1.5 system-ui, sans-serif; padding: 24px; }
+  /* the question buttons: a bar along the bottom, gone the moment one is chosen so the disk is never covered */
+  #choices { position: fixed; left: 0; right: 0; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 30; margin: 0 auto; max-width: 780px;
+    display: grid; gap: 8px; grid-template-columns: 1fr;
+    padding: 0 12px; }
+  .choice { display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; min-height: 48px; padding: 10px 12px;
+    font: 700 var(--qf, 14px)/1.25 ui-monospace, "Cascadia Mono", Consolas, monospace; color: #fff;
+    background: #26214f; border: 3px solid #10131b; border-radius: 7px; box-shadow: 0 4px 0 #10131b, inset 0 2px 0 #4a43a0; }
+  .choice .num { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+    background: #ffd23f; color: #10131b; font-size: 13px; }
+  .choice:hover { background: #3a3570; }
+  .choice:focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
+  .choice:active { transform: translateY(3px); box-shadow: 0 1px 0 #10131b, inset 0 2px 0 #4a43a0; }
+  /* the two links, top left: the yellow RÉSUMÉ button and a paler PORTFOLIO one */
+  #toplinks { position: fixed; z-index: 30; top: calc(10px + env(safe-area-inset-top)); left: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .toplink { padding: 7px 11px; font: 700 13px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .04em; text-decoration: none;
+    color: #10131b; background: #ffd23f; border: 3px solid #10131b; border-radius: 6px; box-shadow: 0 3px 0 #10131b; opacity: .92; }
+  .toplink.alt { background: #cfe6ff; }
+  .toplink:hover, .toplink:focus-visible { opacity: 1; outline: 3px solid #fff; }
+  /* text size: the kit's Bigger Text setting puts class a42-big on the page; it sizes the buttons here and the speech bubble in the script */
+  :root { --qf: 14px; }
+  html.a42-big { --qf: 18px; }
+  @media (min-width: 900px) { :root { --qf: 15px; } html.a42-big { --qf: 20px; } }
+  /* the speech bubble is drawn on its own canvas so its text size can be set apart from the disk and the sky */
+  #bubble { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; }
+  @media (min-width: 560px) { #choices { grid-template-columns: 1fr 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .choice:active { transform: none; } }
+</style>
+</head>
+<body>
+<noscript><p>This piece needs JavaScript. The disk is disappointed, but not surprised.</p></noscript>
+<script src="a42-kit.v1.js"></script>
+<script src="person.js"></script>
+<script src="content.js"></script>
+<script src="music.js"></script>
+<script src="track.js"></script>
+<script>
+(async function () {
+  'use strict';
+  /* the keeper's saved wording (D1, through the Worker) replaces the built-in words in content.js.
+     If there is none, or the Worker does not answer in time, the built-in words are used. */
+  let COMPANY = null;     // set when the page was opened from a valid share link (?s=abcde); the share-only lines use it
+  if (location.protocol !== 'file:') {
+    try {
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 1500);
+      const code = (new URLSearchParams(location.search).get('s') || '').toLowerCase();
+      const r = await fetch('/api/content' + (/^[a-z2-9]{5}$/.test(code) ? '?s=' + code : ''), { signal: ctl.signal, cache: 'no-store', credentials: 'omit' });
+      clearTimeout(to);
+      if (r.ok) {
+        const j = await r.json();
+        if (j && j.content) window.REFERRAL_APPLY(j.content);
+        if (j && j.tracking === false && window.RTrack) window.RTrack.stop();      // the keeper turned the visit log off
+        if (j && j.share && typeof j.share.company === 'string' && j.share.company) COMPANY = j.share.company;
+      }
+    } catch (e) { /* built-in words */ }
+  }
+  /* {name} and {short} in any line become the person's name (set in site.config.json) */
+  (function () {
+    const X = window.REFERRAL;
+    const fill = v => typeof v === 'string' ? v.split('{name}').join(X.name).split('{short}').join(X.short || X.name)
+      : Array.isArray(v) ? v.map(fill) : v && typeof v === 'object' ? Object.keys(v).reduce((o, k) => (o[k] = fill(v[k]), o), {}) : v;
+    ['opening', 'intro', 'oracleIntro', 'shareGreeting', 'greetings', 'followups', 'oracleReprompts', 'crashAll', 'crashUnasked', 'oracleAnswers', 'questions'].forEach(k => { X[k] = fill(X[k]); });
+    document.title = 'REFERRAL.EXE | ' + X.name;
+  })();
+  /* share-only lines: kept (with the company name put in) on a share link, dropped for everyone else */
+  (function () {
+    const X = window.REFERRAL, put = s => String(s).split('{company-name}').join(COMPANY);
+    if (COMPANY) {
+      X.questions = X.questions.map(q => q.share ? Object.assign({}, q, { q: put(q.q), h: put(q.h), b: put(q.b) }) : q);
+      if (X.shareGreeting) X.shareGreeting = put(X.shareGreeting);
+    } else {
+      const plain = X.questions.filter(q => !q.share); if (plain.length) X.questions = plain;
+      X.shareGreeting = '';
+    }
+  })();
+  function R(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+  const P = A42.pal, rand = A42.rand, lerp = A42.lerp, clamp = A42.clamp;
+
+  /* ====================================================================
+   * SETTINGS & CONTENT (all the words are in content.js)
+   *   ?time=60     length of the fall in seconds (default from content.js)
+   *   ?piano=1     force the piano to appear (normally 1 in 5 falls)
+   *   ?greet=night force a greeting: morning afternoon evening night monday friday weekend
+   *   ?ask=N       testing: start with only N questions in the pool
+   *   ?notrack=1   keep this browser out of the visit log (?notrack=0 turns it back on)
+   * ================================================================== */
+  const RF = window.REFERRAL;
+  const FALL = clamp(A42.param('time', RF.fallSeconds), 10, 900);
+  const PIANO_ODDS = 5;
+  const FORCE_PIANO = A42.flag('piano');
+  const POOF_AT = 1.3;          // seconds of empty sky before the disk appears
+  const FLIP_DUR = 1.3;        // the forward flip: front, back, front again
+  const PIANO_DUR = 6.5;       // seconds for the piano to cross the screen
+  const OPENING = RF.opening;
+  const ANSWER_INK = '#5b2398', QUOTE_INK = '#6a6a88';
+  const nextFollow = A42.bag(RF.followups.slice(1)), nextOracle = A42.bag(RF.oracleAnswers), nextReprompt = A42.bag(RF.oracleReprompts);
+  // the settings this page adds to the kit's (the kit keeps them in localStorage; these are their defaults)
+  const opt = (k, d) => { const v = A42.settings.get(k); return v === undefined || v === null ? d : v; };
+  const CPS = { slow: 26, normal: 48, fast: 90 };                           // letters typed per second
+  /* Time to read: how long a message stays up is worked out from its words. Reading speed in words a minute:
+     Normal 240 (about the average adult silent reading speed for non-fiction), Long 180 (a careful read on a screen, close to subtitle guidance),
+     Longer 140 (unhurried, or a second language). The visitor reads while the text types out, so only the reading time the typing has not
+     already covered is added, and then AFTER_READ seconds so the end of the message can sink in before it moves on. */
+  const WPM = { normal: 240, long: 180, longer: 140 };
+  const AFTER_READ = 1.5;
+  const cps = () => CPS[opt('tspeed', 'normal')] || CPS.normal;
+  const readFor = text => {
+    const s = String(text).trim(), words = s ? s.split(/\s+/).length : 0, wpm = WPM[opt('hold', 'normal')] || WPM.normal;
+    return Math.max(0, words * 60 / wpm - s.length / cps()) + AFTER_READ;      // seconds to hold once the typing has finished
+  };
+  const calm = () => !!A42.settings.get('calm');      // Calmer Effects: no wind streaks, no rocking, no shakes or flashes
+  const hit = (k, d) => { if (window.RTrack) window.RTrack.hit(k, d); };
+  /* the wind bed is a little quieter than the kit's default (0.11 there). The kit is a frozen copy, so its wind loop is rebuilt here at a lower level;
+     every other loop still goes through the kit. */
+  (function () {
+    const sfx = A42.sfx, kitApply = sfx._applyLoop, WIND_LEVEL = 0.075;
+    sfx._applyLoop = function (name) {
+      if (name !== 'wind') return kitApply.call(this, name);
+      const want = this.wanted.wind && !this.muted && !this.locked && A42.settings.get('ambience'), cur = this.loops.wind;
+      if (want && !cur) {
+        const c = this._ensure(); if (!c) return;
+        const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+        src.buffer = this.noiseBuf; src.loop = true; f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.7;
+        g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(WIND_LEVEL, c.currentTime + 0.6);
+        lfo.frequency.value = 0.31; lg.gain.value = 260; lfo.connect(lg); lg.connect(f.frequency);
+        src.connect(f); f.connect(g); g.connect(this.master); src.start(); lfo.start();
+        this.loops.wind = { stop: () => { try { g.gain.setTargetAtTime(0.0001, c.currentTime, 0.08); src.stop(c.currentTime + 0.4); lfo.stop(c.currentTime + 0.4); } catch (e) { } } };
+      } else if (!want && cur) { cur.stop(); delete this.loops.wind; }
+    };
+  })();
+  const plainRuns = text => [{ text, color: P.ink }];
+  function greeting() {
+    const G = RF.greetings, force = String(A42.param('greet', ''));
+    if (G[force]) return G[force];
+    if (COMPANY && RF.shareGreeting) return RF.shareGreeting;
+    const d = new Date(), h = d.getHours(), wd = d.getDay();
+    if (h >= 22 || h < 5) return G.night;
+    if (wd === 0 || wd === 6) return G.weekend;
+    if (wd === 1) return G.monday;
+    if (wd === 5 && h >= 12) return G.friday;
+    return h < 12 ? G.morning : h < 17 ? G.afternoon : G.evening;
+  }
+
+
+  const TAU = Math.PI * 2;
+  /* ====================================================================
+   * THE DISK: a battered 3.5-inch floppy, drawn entirely in code.
+   * Two faces (the front with its label, the back with its hub) and a shutter
+   * that slides open; faces are cached, the pose is applied with a transform.
+   * ================================================================== */
+  const INK = '#10131b', INKRGB = [16, 19, 27];
+  const hsh = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 100;
+  function dot(g, x, y, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  function disc(g, cx, cy, rx, ry, fn) {
+    for (let y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry + 1); y++) for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx + 1); x++) {
+      const dx = (x - cx) / rx, dy = (y - cy) / ry, d = dx * dx + dy * dy; if (d <= 1) fn(x, y, dx, dy, d);
+    }
+  }
+  function outlineCv(c, col) {
+    const w = c.width, h = c.height, g = c.getContext('2d'), d = g.getImageData(0, 0, w, h), o = new Uint8ClampedArray(d.data);
+    const a = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : d.data[(y * w + x) * 4 + 3];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (a(x, y)) continue;
+      if (a(x - 1, y) || a(x + 1, y) || a(x, y - 1) || a(x, y + 1)) { const i = (y * w + x) * 4; o[i] = col[0]; o[i + 1] = col[1]; o[i + 2] = col[2]; o[i + 3] = 255; }
+    }
+    g.putImageData(new ImageData(o, w, h), 0, 0);
+  }
+  function vflip(c) { const o = A42.canvas(c.width, c.height), g = o.getContext('2d'); g.translate(0, c.height); g.scale(1, -1); g.drawImage(c, 0, 0); return o; }
+  // the disc surface seen through the shutter window
+  const MED = (x, y) => {
+    const d = Math.hypot(x - 56, y - 74); let col = Math.floor(d / 2.6) % 2 ? '#5f4224' : '#6b4a2a';
+    if (Math.abs((x - y * 0.55) - 22) < 1.6) col = '#a8763e'; else if (Math.abs((x - y * 0.55) - 22) < 3) col = '#86602f';
+    return col;
+  };
+  function marker(g, str, x, y, col, scale, bold) {
+    const c = A42.textCanvas(str, { size: 's', color: col }), w = c.width * scale, h = c.height * scale;
+    g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x), Math.round(y), w, h); if (bold) g.drawImage(c, Math.round(x) + 1, Math.round(y), w, h);
+    return w;
+  }
+  // bold lettering with a fixed gap between letters (a bold stroke on the plain font ran the letters, and the dot, together)
+  function spaced(g, str, x, y, col, adv) {
+    let cx = x;
+    for (const ch of str) {
+      const c = A42.textCanvas(ch, { size: 's', color: col });
+      g.drawImage(c, Math.round(cx), Math.round(y)); g.drawImage(c, Math.round(cx) + 1, Math.round(y));
+      cx += ch === '.' ? 3 : adv;
+    }
+    return cx - x;
+  }
+  /** side 'front' | 'back'; p: { open 0..1, mode 'exe' | 'ans' | 'hire', ans, ink2 } */
+  function floppyFace(side, p) {
+    const c = A42.canvas(112, 112), g = c.getContext('2d');
+    const P_ = (x, y, col) => dot(g, x, y, col), Rr = (x, y, w, h, col) => R(g, x, y, w, h, col);
+    const x0 = 16, y0 = 16, x1 = 95, y1 = 95, ch = 13, away = (x, y, cx, cy, r) => Math.hypot(x - cx, y - cy) > r;
+    const inside = (x, y) => {
+      if (x < x0 || x > x1 || y < y0 || y > y1) return false;
+      if ((x1 - x) + (y - y0) < ch) return false;
+      if (x < x0 + 3 && y < y0 + 3 && away(x, y, x0 + 3, y0 + 3, 3.4)) return false;
+      if (x < x0 + 3 && y > y1 - 3 && away(x, y, x0 + 3, y1 - 3, 3.4)) return false;
+      if (x > x1 - 3 && y > y1 - 3 && away(x, y, x1 - 3, y1 - 3, 3.4)) return false;
+      if (x < x0 + 4 && y > y1 - 5 && (x - x0) + (y1 - y) < 4) return false;   // a dented corner
+      return true;
+    };
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (!inside(x, y)) continue;
+      let col = A42.bayer(x, y) < 0.5 ? '#2a3042' : '#2f364a';
+      if (x - x0 < 2 || y - y0 < 2) col = '#505a74'; else if (x1 - x < 2 || y1 - y < 2) col = '#141824';
+      else if ((x1 - x) + (y - y0) < ch + 2) col = '#6a7592';
+      const edge = Math.min(x - x0, x1 - x, y - y0, y1 - y), h = hsh(x, y);
+      if (edge < 7 && edge > 1 && h < 16) col = '#5d6782'; else if (h < 2) col = '#46506a';
+      P_(x, y, col);
+    }
+    [[24, 44, 34, 41], [70, 48, 86, 60], [50, 92, 64, 89], [20, 70, 22, 80], [78, 30, 86, 40]].forEach(([a, b, c2, d]) => {
+      const n = Math.max(Math.abs(c2 - a), Math.abs(d - b));
+      for (let i = 0; i <= n; i++) { const x = Math.round(a + (c2 - a) * i / n), y = Math.round(b + (d - b) * i / n); if (inside(x, y) && i % 3 !== 2) P_(x, y, '#5a6480'); }
+    });
+    // moulded insert arrow, screw dimples, and the ridge under the shutter
+    [[24, 20], [23, 21], [24, 21], [25, 21], [22, 22], [23, 22], [24, 22], [25, 22], [26, 22], [23, 23], [24, 23], [25, 23], [23, 24], [24, 24], [25, 24], [23, 25], [24, 25], [25, 25], [23, 26], [24, 26], [25, 26]].forEach(([x, y]) => { P_(x, y, '#5b6683'); P_(x + 1, y + 1, '#141824'); });
+    [[24, 20], [23, 21], [22, 22], [23, 23], [23, 24], [23, 25]].forEach(([x, y]) => P_(x - 1, y, '#7a86a6'));
+    [[84, 24], [88, 28]].forEach(([x, y]) => { disc(g, x, y, 2.5, 2.5, (a, b, dx, dy) => P_(a, b, dx + dy < 0 ? '#141824' : '#4d566e')); P_(x, y, '#0b0d13'); });
+    Rr(20, 43, 72, 1, '#141824'); Rr(20, 44, 72, 1, '#4d566e');
+    // shutter recess: it is solid plastic. The disc is never visible here, open or closed;
+    // it can only be seen through the hole in the shutter itself, and only once that hole has slid into line
+    const plastic = (x, y) => A42.bayer(x, y) < 0.5 ? '#1b2030' : '#1f2536';
+    Rr(33, 16, 44, 23, INK);
+    for (let y = 17; y < 38; y++) for (let x = 34; x < 76; x++) P_(x, y, plastic(x, y));
+    Rr(34, 17, 42, 1, '#10131c'); Rr(34, 37, 42, 1, '#2f364a');
+    // the shutter itself, slid left when open
+    const sx0 = 36 - Math.round(p.open * 16), sw = 38;
+    Rr(sx0 - 1, 16, sw + 2, 23, INK); Rr(sx0, 17, sw, 21, '#b9c0cc'); Rr(sx0, 17, sw, 2, '#eef2f8'); Rr(sx0, 17, 2, 21, '#eef2f8'); Rr(sx0, 36, sw, 2, '#7f8796'); Rr(sx0 + sw - 2, 17, 2, 21, '#8a92a2');
+    for (let x = sx0 + 3; x < sx0 + sw - 3; x += 3) { Rr(x, 20, 1, 15, '#a8b0be'); if (hsh(x, 1) < 40) Rr(x, 22, 1, 4, '#cfd5de'); }
+    Rr(sx0 + sw - 9, 19, 7, 1, '#5a6270'); Rr(sx0 + sw - 9, 20, 7, 1, '#d8dde6');
+    disc(g, sx0 + 5, 28, 2.4, 2.4, (x, y, dx, dy) => P_(x, y, dx + dy < -0.2 ? '#f4f7fb' : '#6a7282')); P_(sx0 + 5, 28, '#3a4250');
+    Rr(sx0 + 19, 19, 14, 17, INK);
+    for (let y = 20; y < 35; y++) for (let x = sx0 + 20; x < sx0 + 32; x++) P_(x, y, p.open >= 0.5 ? MED(Math.min(75, Math.max(35, x)), y) : plastic(x, y));   // the cutout only lines up with the disc once it is open
+    Rr(sx0 + 20, 34, 12, 1, '#7a8294');
+    [[sx0 + 8, 24], [sx0 + 14, 31], [sx0 + 36, 26]].forEach(([x, y]) => P_(x, y, '#d8dde6'));
+    if (side === 'front') {
+      Rr(19, 50, 74, 43, '#141824'); Rr(19, 50, 74, 1, '#0b0d13'); Rr(19, 92, 74, 1, '#4d566e');
+      const lx0 = 22, lx1 = 89, ly0 = 54, ly1 = 89;
+      for (let y = ly0; y <= ly1; y++) for (let x = lx0; x <= lx1; x++) {
+        const s = (x - lx0) + (ly1 - y);
+        if (s <= 9) { P_(x, y, hsh(x, y) < 45 ? '#8f866c' : '#1d2230'); continue; }   // the peeled corner
+        let col = A42.bayer(x, y) < 0.3 && hsh(x, y) < 30 ? '#e6dcc2' : '#efe6cf';
+        if (Math.abs((x - lx0) - (y - ly0) * 0.5 - 30) < 0.6 && hsh(x, y) < 70) col = '#d9cdb0';
+        P_(x, y, col);
+      }
+      Rr(lx0, ly0, lx1 - lx0 + 1, 3, '#c8483c'); Rr(lx0, ly0 + 2, lx1 - lx0 + 1, 1, '#9a342c');
+      for (let x = lx0; x <= lx1; x++) [68, 80].forEach(ry => { if ((x - lx0) + (ly1 - ry) > 9) P_(x, ry, '#b9cbe0'); });
+      for (let y = ly0; y <= ly1; y++) for (let x = lx0; x <= lx1; x++) { const s = (x - lx0) + (ly1 - y); if (s === 10) P_(x, y, '#a89e86'); else if (s === 11) P_(x, y, '#fffdf3'); else if (s === 12) P_(x, y, '#e2d8bd'); }
+      if (p.mode !== 'exe' && p.mode !== 'ref') for (let a = 0; a < 44; a++) { const t = a / 44 * TAU; if (a % 6 === 0) continue; P_(Math.round(78 + Math.cos(t) * 6), Math.round(76 + Math.sin(t) * 5), '#cdb68a'); }   // a coffee ring, kept off the file name so it stays easy to read
+      const ink = '#1d2f7a';
+      if (p.mode === 'ref') {
+        const who = [RF.name, RF.short, RF.name].map(n => String(n).toUpperCase()).find((n, i) => i === 2 || A42.font.measure(n, 's') <= lx1 - lx0 - 6);
+        marker(g, who.length > 14 ? who.slice(0, 14) : who, lx0 + 3, 58, '#5a3a8a', 1, false);
+        spaced(g, 'REFERRAL', lx0 + 3, 69, '#121c52', 7);
+        marker(g, '.EXE', lx0 + 38, 81, '#121c52', 1, true);
+      } else if (p.mode === 'exe') {
+        const w = marker(g, 'DISK 3', lx0 + 30, 59, '#8a8a96', 1, false); Rr(lx0 + 29, 62, w + 3, 1, '#8a8a96');
+        spaced(g, 'ORACLE.EXE', lx0 + 1, 70, '#121c52', 7);
+      } else if (p.mode === 'ans') {
+        marker(g, p.kicker || 'ORACLE', lx0 + 3, 58, '#5a3a8a', 1, false);
+        const w1 = A42.font.measure(p.ans, 's'), sc = w1 * 2 <= 60 ? 2 : 1, w = w1 * sc;
+        marker(g, p.ans, lx0 + Math.round((lx1 - lx0 - w) / 2), sc === 2 ? 68 : 72, p.ink2 || ink, sc, true);
+      } else {
+        marker(g, 'RESUME', lx0 + 3, 58, '#5a3a8a', 1, false);
+        marker(g, 'HIRE HIM', lx0 + 3, 72, ink, 1, true);
+      }
+    } else {
+      Rr(19, 50, 74, 43, '#222839'); Rr(19, 50, 74, 1, '#141824'); Rr(19, 92, 74, 1, '#4d566e');
+      disc(g, 56, 70, 19, 19, (x, y, dx, dy, d) => { const s = (-dx - dy) / 1.4; P_(x, y, d > 0.84 ? INK : d > 0.7 ? '#6a7282' : (s > 0.3 ? '#e0e6ee' : s > -0.2 ? '#b0b8c6' : '#8a92a2')); });
+      Rr(51, 65, 11, 11, INK); Rr(52, 66, 9, 9, '#0b0e14'); Rr(60, 66, 1, 9, '#0b0e14'); Rr(66, 62, 4, 4, INK); Rr(67, 63, 2, 2, '#0b0e14');
+      for (let a = 0; a < 12; a++) { const t = a / 12 * TAU; P_(Math.round(56 + Math.cos(t) * 14), Math.round(70 + Math.sin(t) * 14), '#7f8796'); }
+      Rr(22, 85, 9, 8, INK); Rr(23, 86, 7, 6, '#0b0e14'); Rr(26, 86, 4, 6, '#e8842a'); Rr(26, 86, 4, 1, '#ffc070');   // write-protect slider
+      Rr(80, 85, 9, 8, INK); Rr(81, 86, 7, 6, '#0b0e14');
+      const t = A42.canvas(112, 112), tg = t.getContext('2d'); tg.translate(112, 0); tg.scale(-1, 1); tg.drawImage(c, 0, 0);
+      g.clearRect(0, 0, 112, 112); g.drawImage(t, 0, 0);
+    }
+    outlineCv(c, INKRGB);
+    return c;
+  }
+  const faceCache = {};
+  function face(side, label, open) {
+    const o = Math.round(clamp(open, 0, 1) * 4) / 4, key = side + '|' + label.mode + '|' + (label.ans || '') + '|' + (label.kicker || '') + '|' + o;
+    return faceCache[key] || (faceCache[key] = (side === 'back' ? vflip : c => c)(floppyFace(side, { open: o, mode: label.mode, ans: label.ans, ink2: label.ink2, kicker: label.kicker })));
+  }
+  const LABEL_EXE = { mode: 'exe' }, LABEL_REF = { mode: 'ref' };
+  const FPW = 128, FPH = 128;   // the disk's own canvas; its centre sits at (64, 64)
+  const fpCv = A42.canvas(FPW, FPH), fpG = fpCv.getContext('2d');
+  const NOD_DUR = 2.6;
+  // the pose: idle tumble, the forward flip (front, back, front again), then the answer's own motion
+  function renderDisk(t) {
+    const g = fpG; g.clearRect(0, 0, FPW, FPH);
+    let tilt = calm() ? 0 : Math.sin(t * 1.1) * 0.09 + Math.sin(t * 2.3) * 0.03, sx = 1, sy = 1, dx = 0, dy = 0, side = 'front', label = S.label;
+    if (S.flip) {
+      const f = S.flip.t / FLIP_DUR, th = A42.ease.inOut(f) * TAU, c = Math.cos(th);
+      sy = Math.max(0.07, Math.abs(c)); dy = -Math.sin(Math.PI * f) * 14; tilt += Math.sin(Math.PI * f) * 0.22;
+      if (th > Math.PI / 2 && th < Math.PI * 1.5) side = 'back'; else if (th >= Math.PI * 1.5) label = S.pendLabel || label;
+    } else if (S.nod) {
+      const u = S.nod.t / NOD_DUR, dec = Math.pow(1 - u, 1.2), k = S.nod.kind;
+      if (k === 'y') { const s = Math.sin(S.nod.t * TAU * 1.7); dy = s * 5 * dec; sy = 1 - 0.1 * Math.abs(s) * dec; tilt *= 0.3; }
+      else if (k === 'n') { const s = Math.sin(S.nod.t * TAU * 2.2); dx = s * 8 * dec; sx = 1 - 0.1 * Math.abs(s) * dec; tilt = s * 0.1 * dec; }
+      else if (k === 'm') { tilt = Math.sin(S.nod.t * TAU * 1.6) * 0.26 * dec; dx = Math.sin(S.nod.t * TAU * 0.8) * 3 * dec; }
+      else { dy = -Math.abs(Math.sin(S.nod.t * TAU * 1.2)) * 9 * dec; tilt = Math.sin(S.nod.t * TAU * 2) * 0.12 * dec; }
+    }
+    g.save(); g.imageSmoothingEnabled = false;
+    g.translate(64 + Math.round(dx), 64 + Math.round(dy)); g.rotate(tilt); g.scale(sx, sy);
+    g.drawImage(face(side, label, S.open), -56, -56);
+    g.restore();
+  }
+
+  // the avatar's "!" marks
+  const exclaimSpr = A42.sprite(8, 15, (x, y) => {
+    if (y <= 9) {
+      const x0 = 4 - Math.floor(y * 0.34);
+      if (x < x0 || x > x0 + 3) return null;
+      if (x === x0 + 3) return P.orange;
+      return y < 2 || x === x0 ? P.goldHi : P.gold;
+    }
+    if (y >= 11 && y <= 14 && x <= 3) {
+      if (x === 3 || y === 14) return P.orange;
+      return x === 0 || y === 11 ? P.goldHi : P.gold;
+    }
+    return null;
+  }, { outline: P.ink });
+
+  /* ====================================================================
+   * SCREEN-SIZED ASSETS (rebuilt on resize)
+   * ================================================================== */
+  const sky = new A42.Sky({
+    layers: [
+      { count: 7, size: [22, 40], vx: 0.8, vy: -2.5, parallax: 1 },
+      { count: 5, size: [44, 84], vx: 2, vy: -6, parallax: 1 }
+    ]
+  });
+  const wind = new A42.Streaks({ density: 1 / 2600, speed: [380, 720], len: [10, 34], colors: ['#e8f3ff', '#a9d0ff', '#7fb6f5'] });
+  const BO = { x: 64, y: 64 };   // the disk's centre inside fpCv
+  const DISK_UP = 18;            // how far above the layout point the disk's centre sits
+  let pianoSpr = null, grassTex = null, zoomCv = null, warpCv = null, groundImg = null;
+
+  /** a grand piano, side on, keyboard to the right, lid propped open; one sprite, tumbled at draw time */
+  function makePiano(W, H) {
+    const Lp = Math.round(Math.min(W * 0.5, H * 1.15)), Hp = Math.round(Lp * 0.62);
+    const inPoly = (pts, x, y) => { let ins = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ins = !ins; } return ins; };
+    const sc = a => a.map(p => [p[0] * Lp, p[1] * Hp]);
+    const lid = sc([[0.10, 0.44], [0.64, 0.42], [0.84, 0.06], [0.30, 0.11]]);
+    const body = sc([[0.04, 0.50], [0.10, 0.44], [0.95, 0.44], [0.95, 0.60], [0.12, 0.60], [0.05, 0.57]]);
+    const stand = sc([[0.82, 0.40], [0.90, 0.40], [0.88, 0.22], [0.81, 0.24]]);
+    const kx = Math.max(2, Math.round(Lp * 0.013));
+    return A42.sprite(Lp, Hp, (x, y) => {
+      const u = x / Lp, v = y / Hp;
+      // legs, castors and the pedal lyre
+      for (const lu of [0.115, 0.62, 0.915]) if (u >= lu - 0.022 && u <= lu + 0.022 && v > 0.58 && v < 0.94) return u < lu - 0.008 ? '#3a384e' : '#14131c';
+      for (const lu of [0.115, 0.62, 0.915]) if (Math.abs(u - lu) <= 0.03 && v >= 0.94 && v < 0.99) return '#e8c040';
+      if (u > 0.78 && u < 0.86 && v > 0.64 && v < 0.78) return v < 0.66 ? '#3a384e' : '#14131c';
+      if (u > 0.775 && u < 0.865 && v >= 0.78 && v < 0.82) return '#e8c040';
+      // keys and fallboard
+      if (u > 0.78 && u <= 0.995 && v >= 0.44 && v < 0.55) {
+        if (v < 0.5) { if (v < 0.47 && Math.floor(x / kx) % 3 === 1 && Math.floor(x / kx) % 7 !== 0) return '#14131c'; return Math.floor(x / kx) % 3 === 0 ? '#d8d4ee' : '#f4f1ff'; }
+        return '#1b1a26';
+      }
+      if (inPoly(stand, x, y)) return v < 0.26 ? '#5a5878' : '#2a2838';
+      if (Math.abs(u - (0.52 + 0.06 * (0.43 - v) / 0.26)) < 0.012 && v > 0.15 && v < 0.43) return '#c8c4dc';   // the prop stick
+      if (inPoly(lid, x, y)) {
+        const top = 0.11 - (u - 0.30) * (0.05 / 0.54);
+        if (v < top + 0.035) return '#7a789c';
+        return u < 0.35 || v < 0.2 ? '#3a384e' : '#2a2838';
+      }
+      if (inPoly(body, x, y)) {
+        if (v < 0.465) return '#5a5878';
+        if (v > 0.575) return '#0e0d14';
+        if (v > 0.5 && v < 0.525 && u > 0.18 && u < 0.7 && A42.bayer(x, y) < 0.6) return '#34324a';
+        return '#1b1a26';
+      }
+      return null;
+    }, { outline: P.ink });
+  }
+
+  function makeGrassTex(W, H) {
+    const r = A42.seeded(99);
+    const c = A42.sprite(W, H, (x, y) => {
+      const n = r(), t = A42.bayer(x, y);
+      if (n < 0.06) return P.dirt2;
+      return n < 0.4 ? P.grass0 : n < 0.8 - t * 0.1 ? P.grass1 : P.grass2;
+    });
+    const g = c.getContext('2d');
+    for (let i = 0; i < (W * H) / 40; i++) {
+      const x = r() * W, y = r() * H, a = r() * TAU, l = 2 + r() * 5;
+      A42.px.line(g, x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, r() < 0.5 ? P.grass3 : P.grass0);
+    }
+    return c;
+  }
+
+  function onResize(W, H) {
+    sky.resize(W, H); wind.resize(W, H);
+    pianoSpr = makePiano(W, H);
+    grassTex = makeGrassTex(W, H);
+    zoomCv = A42.canvas(W, H); warpCv = A42.canvas(W, H);
+    groundImg = zoomCv.getContext('2d').createImageData(W, H);
+    if (S && S.crash) buildCrashArt();
+    if (S && S.crash && btnShown) btn.show(S.crash.btnY);
+  }
+
+  /* ====================================================================
+   * STATE
+   * ================================================================== */
+  let S = null, btnShown = false, warp = null, barH = 0;
+  function fresh() {
+    const piano = FORCE_PIANO || A42.chance(PIANO_ODDS);
+    let pianoAt = Infinity;
+    if (piano) {
+      pianoAt = FORCE_PIANO ? POOF_AT + Math.min(6, Math.max(1, FALL - 8))
+        : POOF_AT + rand(Math.min(8, FALL * 0.3), Math.max(Math.min(8, FALL * 0.3) + 0.5, FALL - 9));
+    }
+    const only = Math.floor(A42.param('ask', 0));
+    return {
+      label: LABEL_REF, pendLabel: null, pick: null, open: 0, nod: null,
+      phase: 'intro', t: 0, left: FALL, shown: false, events: [], bubble: null, canAsk: false, flip: null,
+      pop: 0, pitchP: 0, ex: null, pianoAt, piano: null, crash: null, lastSec: null,
+      speed: [], parts: [], puffs: [], sparks: [],
+      pool: questionOrder(only > 0 ? RF.questions.slice(0, only) : RF.questions.slice()), asked: 0, choosing: false, oracle: false, glow: 0, shift: 0
+    };
+  }
+  /* the order the questions are offered in. With the keeper's shuffle on it is random each fall; share link questions stay at the front. */
+  function questionOrder(list) {
+    if (!RF.shuffleQuestions) return list;
+    const first = list.filter(q => q.share), rest = list.filter(q => !q.share);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    return first.concat(rest);
+  }
+  function at(delay, fn) { S.events.push({ at: S.t + delay, fn }); }
+  function setBubble(runs, kind, hold, then) {
+    // hold: seconds the message stays after it has finished typing (0 = until the visitor acts)
+    S.bubble = { runs, kind, t: 0, lastChars: 0, hold: hold || 0, then: then || null, done: false, doneAt: null, instant: false, force: false, rect: null };
+    A42.say(runs.map(r => r.text).join(' '));
+  }
+
+  function poof() {
+    S.shown = true; S.phase = 'fall'; S.pop = 0;
+    A42.sfx.play('poof');
+    S.ex = { t: 0.05, dur: 0.85 }; setTimeout(() => A42.sfx.play('exclaim'), 120);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU + rand(-0.2, 0.2), sp = rand(45, 90);
+      S.puffs.push({ x: 0, y: -14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8, r: rand(5, 9), age: 0, life: rand(0.45, 0.7) });
+    }
+    at(0.45, () => { if (S.phase === 'fall') setBubble(plainRuns(OPENING), 'ohno', readFor(OPENING), greet); });
+  }
+  function greet() {
+    if (!S || S.phase !== 'fall') return;
+    const t = greeting();
+    setBubble(plainRuns(t), 'greet', readFor(t), () => offer(RF.intro));
+  }
+  // the buttons: up to four of the questions still unasked, with the disk's own line above them
+  function offer(text) {
+    if (!S || S.phase !== 'fall') return;
+    if (!S.pool.length) { enterOracle(); return; }
+    S.canAsk = false; S.choosing = true; S.label = LABEL_REF;
+    setBubble(plainRuns(text), 'prompt', 0);
+    showChoices(S.pool.slice(0, 4));
+  }
+  function choose(q) {
+    if (!S || !S.choosing || S.flip || S.phase !== 'fall') return;
+    S.choosing = false; hideChoices();
+    S.pool = S.pool.filter(x => x !== q); S.asked++; hit('ask', q.id);
+    S.pick = { a: [q.h, q.b], kind: 'y', q: q.q, label: { mode: 'ans', ans: q.tag, kicker: 'REFERRAL' }, then: afterAnswer };
+    S.pendLabel = S.pick.label; S.flip = { t: 0 }; S.bubble = null;
+    A42.sfx.play('flip');
+    A42.sfx.noise(0.5, { vol: 0.05, from: 300, to: 900, type: 'bandpass' });   // a floppy drive, thinking
+  }
+  function afterAnswer() {
+    if (S.pool.length) offer(S.asked === 1 ? RF.followups[0] : nextFollow()); else enterOracle();
+  }
+  // every question asked and sky to spare: the glow comes up and the disk plays the magic 8-ball
+  function enterOracle() {
+    S.oracle = true; S.choosing = false; S.canAsk = true; S.label = LABEL_EXE; hideChoices(); hit('oracle');
+    A42.sfx.play('sparkle');
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * TAU, sp = rand(55, 115);
+      S.sparks.push({ x: 0, y: -16 - DISK_UP + 18, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, age: 0, life: rand(0.4, 0.7) });
+    }
+    setBubble(plainRuns(RF.oracleIntro), 'prompt', 0);
+  }
+  function ask() {   // oracle mode only
+    if (!S || S.phase !== 'fall' || !S.canAsk || S.flip || !S.oracle) return;
+    const a = nextOracle(); hit('tap');
+    S.pick = { a, kind: a[2], label: { mode: 'ans', ans: a[2] === 'y' ? 'YES' : 'MAYBE?' }, then: () => { setBubble(plainRuns(nextReprompt()), 'prompt', 0); } };
+    S.pendLabel = S.pick.label; S.flip = { t: 0 }; S.bubble = null;
+    A42.sfx.play('flip');
+    A42.sfx.noise(0.5, { vol: 0.05, from: 300, to: 900, type: 'bandpass' });
+  }
+  // tap the disk or its message: the first tap finishes the typing at once, the next clears it and moves on
+  function tapMessage() {
+    const b = S && S.phase === 'fall' ? S.bubble : null;
+    if (!b || !b.hold) return false;
+    if (!b.done) { b.instant = true; return true; }
+    if (b.t - b.doneAt > 0.2) b.force = true;
+    return true;
+  }
+  function answer() {
+    const pk = S.pick; S.pick = null; if (!pk) return;
+    S.label = pk.label; S.nod = { t: 0, kind: pk.kind };
+    const runs = [];
+    if (pk.q) runs.push({ text: pk.q, color: QUOTE_INK });
+    runs.push({ text: pk.a[0], color: ANSWER_INK });
+    if (pk.a[1]) runs.push({ text: pk.a[1], color: P.ink });
+    setBubble(runs, 'answer', readFor(runs.map(r => r.text).join(' ')), () => { S.label = S.oracle ? LABEL_EXE : LABEL_REF; pk.then(); });
+    A42.sfx.play('answer');
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * TAU, sp = rand(55, 105);
+      S.sparks.push({ x: 0, y: -16 - DISK_UP + 18, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, age: 0, life: rand(0.35, 0.6) });
+    }
+  }
+
+  function crashLine() {
+    const n = S.pool.length;
+    if (!n) return A42.pick(RF.crashAll);
+    return A42.pick(RF.crashUnasked).replace('{n} questions', n === 1 ? '1 question' : '{n} questions').replace('{n}', String(n));
+  }
+  function impact() {
+    S.choosing = false; hideChoices();
+    S.phase = 'crash'; S.left = 0; S.bubble = null; S.flip = null; S.ex = null;
+    S.crash = { t: 0, seed: (Math.random() * 1e9) | 0, msg: crashLine() };
+    buildCrashArt();
+    hit('land', S.pool.length); A42.music && A42.music.quiet(true);
+    A42.sfx.loop('wind', false);
+    A42.sfx.play('crash');
+    A42.fx.shake(7, 0.65); A42.fx.flash('#ffffff', 0.4);
+    A42.say(S.crash.msg);
+  }
+
+  function reset() {
+    hideChoices();
+    S = fresh(); btnShown = false; btn.hide();
+    A42.sfx.loop('wind', true); A42.music && A42.music.quiet(false);
+  }
+
+
+  /* ====================================================================
+   * CRASH ART
+   * ================================================================== */
+  function buildCrashArt() {
+    const W = A42.W, H = A42.H, C = S.crash, r = A42.seeded(C.seed);
+    const c = A42.canvas(W, H), g = c.getContext('2d');
+    const cell = 7, gw = Math.ceil(W / cell) + 40, gh = Math.ceil(H / cell) + 40;
+    const grid = new Float32Array(gw * gh); for (let i = 0; i < grid.length; i++) grid[i] = r();
+    const noise = (x, y) => {
+      const gx = x / cell, gy = y / cell, i = clamp(Math.floor(gx), 0, gw - 2), j = clamp(Math.floor(gy), 0, gh - 2);
+      const fx = gx - i, fy = gy - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      return lerp(lerp(grid[j * gw + i], grid[j * gw + i + 1], sx), lerp(grid[(j + 1) * gw + i], grid[(j + 1) * gw + i + 1], sx), sy);
+    };
+    g.drawImage(A42.sprite(W, H, (x, y) => {
+      const t = A42.bayer(x, y), n = noise(x, y) * 0.75 + r() * 0.25, cov = noise(x * 0.45 + 60, y * 0.45 + 60);
+      if (cov > 0.6 + t * 0.06) return n > 0.62 ? P.grass2 : n > 0.38 ? P.grass1 : P.grass0;
+      return n > 0.72 ? P.dirt3 : n > 0.5 ? P.dirt2 : n > 0.3 ? P.dirt1 : P.dirt0;
+    }), 0, 0);
+    for (let i = 0; i < 16; i++) {
+      const x = r() * W, y = r() * H, rr = 1 + r() * 2.5;
+      A42.px.circle(g, x + 1, y + 1, rr, P.dirt0); A42.px.circle(g, x, y, rr, P.stone); A42.px.rect(g, x - 1, y - 1, 1, 1, P.stoneHi);
+    }
+    for (let i = 0; i < (W * H) / 230; i++) {
+      const x = r() * W, y = r() * H, a = r() * TAU, l = 4 + r() * 9;
+      const col = [P.grass0, P.grass1, P.grass2, P.grass3][Math.floor(r() * 4)];
+      A42.px.line(g, x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, col, r() < 0.25 ? 2 : 1);
+    }
+    // the disk, broken in two, with its shutter gone: shell chips, a ribbon of film, the rest
+    for (let i = 0; i < 14; i++) {
+      const x = Math.round(W * 0.08 + r() * W * 0.84), y = Math.round(H * 0.1 + r() * H * 0.82), w = 2 + Math.floor(r() * 5), h = 2 + Math.floor(r() * 3);
+      R(g, x, y, w, h, '#2a3042'); R(g, x, y, w, 1, '#5d6782'); R(g, x + w - 1, y, 1, h, '#141824');
+    }
+    { const fx0 = W * 0.52, fy0 = H * (0.74 + r() * 0.08), fl = Math.min(70, W * 0.3);
+      for (let i = 0; i < fl; i++) { const x = Math.round(fx0 + i), y = Math.round(fy0 - Math.sin(i * 0.28) * 5 - i * 0.12); R(g, x, y, 2, 2, '#6b4a2a'); R(g, x, y, 1, 1, '#a8763e'); } }
+    { const base = face('front', LABEL_REF, 0.7), jag = y => ((y * 7) % 5) - 2;
+      const halves = [0, 1].map(k => { const c = A42.canvas(112, 112), cg = c.getContext('2d'), src = base.getContext('2d').getImageData(0, 0, 112, 112), dst = cg.createImageData(112, 112);
+        for (let y = 0; y < 112; y++) for (let x = 0; x < 112; x++) { const i = (y * 112 + x) * 4; if (!src.data[i + 3]) continue; if (y <= 39 && x >= 30 && x <= 78) continue; if (((x - 56) + (y - 62) * 0.55 + jag(y) < 0 ? 0 : 1) !== k) continue; dst.data[i] = src.data[i]; dst.data[i + 1] = src.data[i + 1]; dst.data[i + 2] = src.data[i + 2]; dst.data[i + 3] = 255; }
+        cg.putImageData(dst, 0, 0); return c; });
+      const px0 = Math.round(W * (0.80 + r() * 0.04)), py0 = Math.round(H * (0.70 + r() * 0.04));
+      g.save(); g.imageSmoothingEnabled = false;
+      g.translate(px0 - 16, py0 + 6); g.rotate(-0.5); g.drawImage(halves[0], -56, -56); g.restore();
+      g.save(); g.imageSmoothingEnabled = false; g.translate(px0 + 20, py0 + 8); g.rotate(0.42); g.drawImage(halves[1], -56, -56); g.restore(); }
+    // dirt and grass smeared on the lens
+    for (let i = 0; i < 7; i++) {
+      const edge = Math.floor(r() * 4), along = r();
+      const x = edge === 0 ? along * W : edge === 1 ? W - r() * 10 : edge === 2 ? along * W : r() * 10;
+      const y = edge === 0 ? r() * 10 : edge === 1 ? along * H : edge === 2 ? H - r() * 10 : along * H;
+      const big = 6 + r() * 14;
+      for (let j = 0; j < 5; j++) {
+        const ox = (r() - 0.5) * big * 1.4, oy = (r() - 0.5) * big * 1.4, rr = big * (0.35 + r() * 0.4);
+        A42.px.circle(g, x + ox, y + oy, rr + 1, P.dirt0);
+        A42.px.circle(g, x + ox, y + oy, rr, r() < 0.5 ? P.dirt1 : P.dirt2);
+        A42.px.dither(g, Math.round(x + ox - rr * 0.6), Math.round(y + oy - rr * 0.6), Math.round(rr * 0.6), Math.round(rr * 0.4), P.dirt3, 0.5);
+      }
+      for (let j = 0; j < 3; j++) { const a = r() * TAU, l = 6 + r() * 8; A42.px.line(g, x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, P.grass2, 2); }
+    }
+    for (let i = 0; i < 70; i++) A42.px.rect(g, r() * W, r() * H, 1 + (r() < 0.3), 1, P.dirt0);
+    A42.px.dither(g, 0, 0, W, 4, P.ink, 0.5); A42.px.dither(g, 0, H - 4, W, 4, P.ink, 0.5);
+    A42.px.dither(g, 0, 0, 4, H, P.ink, 0.5); A42.px.dither(g, W - 4, 0, 4, H, P.ink, 0.5);
+    g.drawImage(A42.fx.crack(W, H, Math.round(W * 0.56), Math.round(H * 0.42), C.seed), 0, 0);
+    C.cv = c;
+    buildCrashPanel();
+  }
+
+  // the landing message: made at the bubble's own text size and drawn on the bubble canvas
+  function buildCrashPanel() {
+    const C = S.crash, k = unitK(), dpr = DPR(), vw = window.innerWidth;
+    const maxW = Math.floor(Math.min(vw - 24, A42.settings.get('big') ? 520 : 440) * dpr / k);
+    const lines = A42.font.wrap(C.msg, maxW - 16, 's');
+    let tw = 0; lines.forEach(l => { tw = Math.max(tw, A42.font.measure(l, 's')); });
+    const pw = tw + 18, ph = lines.length * 12 - 4 + 16;
+    const pc = A42.canvas(pw + 4, ph + 4), pg = pc.getContext('2d');
+    A42.px.rrect(pg, 0, 0, pw + 4, ph + 4, 5, P.ink);
+    A42.px.rrect(pg, 1, 1, pw + 2, ph + 2, 4, P.sky5);
+    A42.px.rrect(pg, 2, 2, pw, ph, 3, P.ink);
+    lines.forEach((l, i) => A42.text(pg, l, 2 + pw / 2, 2 + 8 + i * 12, { color: P.cloudHi, align: 'center' }));
+    C.panel = pc; C.pk = k;
+    const wCss = pc.width * k / dpr, hCss = pc.height * k / dpr;
+    C.pxCss = Math.round((vw - wCss) / 2);
+    C.pyCss = Math.max(A42.insets.t * A42.S + 10, Math.round(window.innerHeight * 0.16));
+    C.btnY = Math.round((C.pyCss + hCss + 14) / A42.S);
+  }
+
+
+  /* ====================================================================
+   * UPDATE
+   * ================================================================== */
+  function baseCy() { const H = A42.H; return Math.min(H - 40, Math.max(Math.round(H * 0.6), 132 + A42.insets.t)); }
+  function layout() {
+    const W = A42.W, H = A42.H;
+    const cy = baseCy() + Math.round(S ? S.shift : 0);
+    return { cx: Math.round(W / 2), cy };
+  }
+
+  function update(dt) { if (A42.ui.isDialogOpen && A42.ui.isDialogOpen()) return; stepOnce(dt); }   // the fall waits while the settings window is open
+  function stepOnce(dt) {
+    if (warp) {
+      warp.t += dt;
+      if (!warp.didReset && warp.t >= 0.55) { reset(); warp.didReset = true; }
+      if (warp.t >= 1.1) warp = null;
+    }
+    sky.update(dt);
+    if (!S) return;
+    S.t += dt;
+    if (S.phase === 'crash') {
+      S.crash.t += dt;
+      if (S.crash.t > 1.9 && !btnShown && !warp) { btn.show(S.crash.btnY); btnShown = true; }
+      return;
+    }
+    if (!calm()) wind.update(dt, S.phase === 'pitch' ? 1.4 : 1);
+    if (!S.shown && S.t >= POOF_AT) poof();
+    for (let i = S.events.length - 1; i >= 0; i--) if (S.t >= S.events[i].at) { const e = S.events.splice(i, 1)[0]; e.fn(); }
+
+    if (S.shown) {
+      S.pop += dt;
+      if (!(S.choosing && RF.pauseOnQuestions !== false)) S.left -= dt;     // the clock waits while the buttons are showing (the keeper can turn that off)
+      const sec = Math.max(0, Math.ceil(S.left));
+      if (sec !== S.lastSec) { if (S.lastSec !== null && sec <= 10 && sec > 0) A42.sfx.play(sec <= 3 ? 'tock' : 'tick'); S.lastSec = sec; }
+      if (S.phase === 'fall' && S.left <= 3) {
+        S.phase = 'pitch'; S.bubble = null; S.canAsk = false; S.choosing = false; hideChoices(); S.flip = null; S.ex = { t: 0, dur: 1.4 };
+        A42.sfx.play('alarm');
+      }
+      if (S.phase === 'pitch') S.pitchP = clamp((3 - S.left) / 3, 0, 1);
+      if (S.left <= 0) { impact(); return; }
+    }
+    if (S.bubble) S.bubble.t += dt;
+    { const b = S.bubble;   // a timed message goes once it has finished typing and been up for its reading time, or when tapped
+      if (b && b.hold && b.done && (b.force || b.t - b.doneAt > b.hold)) { const nx = b.then; S.bubble = null; if (nx) nx(); } }
+    if (S.flip) {
+      S.flip.t += dt;
+      if (S.flip.t >= FLIP_DUR) { S.flip = null; answer(); }
+    }
+    if (S.nod) { S.nod.t += dt; if (S.nod.t > NOD_DUR) S.nod = null; }
+    { const want = ((S.flip && S.flip.t / FLIP_DUR > 0.74) || S.nod) ? 0.92 : 0; S.open += (want - S.open) * Math.min(1, dt * 9); }
+    if (S.ex) { S.ex.t += dt; if (S.ex.t > S.ex.dur) S.ex = null; }
+
+    // piano cameo
+    if (!S.piano && S.t >= S.pianoAt && S.phase === 'fall') { S.piano = { t: 0 }; A42.sfx.play('piano'); }
+    if (S.piano) { S.piano.t += dt; if (S.piano.t > 2.6 && S.piano.t - dt <= 2.6 && !S.ex && S.phase === 'fall') S.ex = { t: 0, dur: 0.8 }; if (S.piano.t > PIANO_DUR + 0.2) S.piano.done = true; }
+
+    // particles (positions relative to the disk)
+    { // lift the disk clear of the buttons while they are showing, and bring up the glow in oracle mode
+      const base = baseCy(), tgt = (S.choosing && barH) ? (A42.H - barH / A42.S - 44) - base : 0;
+      const want = Math.min(0, Math.max(tgt, A42.insets.t + 112 - base));
+      S.shift += (want - S.shift) * Math.min(1, dt * 6);
+      S.glow = clamp(S.glow + (S.oracle ? dt * 0.7 : -dt * 2), 0, 1);
+    }
+    const L = layout();
+    if (S.shown && S.phase === 'fall' && !calm()) {
+      const n = dt * (A42.reducedMotion ? 22 : 48);
+      const cnt = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
+      for (let i = 0; i < cnt; i++) {
+        S.speed.push({ x: Math.round(rand(-42, 42)), y: rand(20, 80), len: rand(6, 22), v: rand(280, 460), c: Math.random() < 0.6 ? P.white : '#cfe6ff' });
+      }
+      if (Math.random() < dt * 3.2) {
+        S.parts.push({ x: rand(-34, 34), y: rand(-34, 4) - DISK_UP + 18, vx: rand(-45, 45), vy: -rand(120, 210), c: A42.pick(['#e8edf4', '#b9c0cc', '#6a7282', '#505a74', '#e8c040']), w: Math.random() < 0.5 ? 2 : 1 });
+      }
+    }
+    for (let i = S.speed.length - 1; i >= 0; i--) { const s = S.speed[i]; s.y -= s.v * dt; if (s.y + s.len < -95) S.speed.splice(i, 1); }
+    for (let i = S.parts.length - 1; i >= 0; i--) {
+      const p = S.parts[i];
+      p.x += p.vx * dt + Math.sin(S.t * 9 + i) * 0.4; p.y += p.vy * dt;
+      if (L.cy + p.y < -30) S.parts.splice(i, 1);
+    }
+    for (let i = S.puffs.length - 1; i >= 0; i--) { const p = S.puffs[i]; p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; if (p.age > p.life) S.puffs.splice(i, 1); }
+    for (let i = S.sparks.length - 1; i >= 0; i--) { const p = S.sparks[i]; p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; if (p.age > p.life) S.sparks.splice(i, 1); }
+  }
+
+  /* ====================================================================
+   * DRAW
+   * ================================================================== */
+  function drawLandscape(g, W, H, hy, p) {
+    const d0 = Math.max(0, Math.ceil(hy)), data = groundImg.data;
+    if (d0 >= H) return;
+    const hgt = lerp(520, 26, p * p), fields = [[63, 143, 42], [79, 168, 58], [106, 168, 58], [47, 122, 42], [138, 184, 74], [90, 154, 58], [156, 170, 70]];
+    const hedge = [31, 94, 42], haze = [159, 211, 238];
+    for (let y = d0; y < H; y++) {
+      const d = y - hy + 1, Z = (hgt * 140) / d, hz = Math.pow(clamp(1 - d / (H * 0.4), 0, 1), 1.6);
+      for (let x = 0; x < W; x++) {
+        const u = ((x - W / 2) * hgt) / d + 4000, v = Z + 4000;
+        const i = Math.floor(u / 90), j = Math.floor(v / 90);
+        const h = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 0;
+        let c = fields[h % fields.length];
+        const fu = u - i * 90, fv = v - j * 90;
+        if (fu < 3 || fv < 3) c = hedge;
+        else if ((h >> 4) % 3 === 0 && Math.floor(fv / 7) % 2) c = [c[0] - 14, c[1] - 18, c[2] - 10];
+        if (A42.bayer(x, y) < hz) c = haze;
+        const o = (y * W + x) * 4; data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = 255;
+      }
+    }
+    g.putImageData(groundImg, 0, 0, 0, d0, W, H - d0);
+  }
+
+  function drawTimer(g, W, H, text, col) {
+    const y = H - A42.insets.b - A42.ui.cornerHeight() - 4 - 16;
+    A42.text(g, text, W - A42.insets.r - 5, y, { size: 'l', color: col, outline: P.ink, shadow: P.inkSoft, align: 'right' });
+  }
+
+  function drawWarp(g, W, H) {
+    const cov = warp.t < 0.55 ? warp.t / 0.55 : 1 - (warp.t - 0.55) / 0.55;
+    const wg = warpCv.getContext('2d'), cols = ['#ff4d5e', '#ff9a3c', '#ffd23f', '#7ee06b', '#3fc4e8', '#4f6bff', '#a45cff', '#ff5cc8'];
+    const off = warp.t * 160;
+    for (let y = 0; y < H; y++) {
+      const base = y * 0.6 + off;
+      for (let x = -((base | 0) % 6) - 6; x < W; x += 6) {
+        wg.fillStyle = cols[(((Math.floor((x + base) / 6)) % 8) + 8) % 8];
+        wg.fillRect(x, y, 6, 1);
+      }
+    }
+    A42.drawDithered(g, warpCv, 0, 0, W, H, cov);
+  }
+
+  function draw(g, W, H) { drawScene(g, W, H); drawOverlay(); }
+  function drawScene(g, W, H) {
+    if (!S) return;
+    if (S.phase === 'crash') {
+      const C = S.crash;
+      g.drawImage(C.cv, 0, 0);
+      drawTimer(g, W, H, '0:00', P.red);
+      if (warp) drawWarp(g, W, H);
+      return;
+    }
+    const p = Math.pow(S.pitchP, 1.5), shift = Math.round(p * H * 1.7);
+    sky.draw(g, -shift);
+    if (shift > 0) drawLandscape(g, W, H, H + 8 - shift, S.pitchP);
+
+    const L = layout(), t = S.t;
+    // piano (behind everything near)
+    if (S.piano && !S.piano.done) {
+      const q = clamp(S.piano.t / PIANO_DUR, 0, 1), Lw = pianoSpr.width, Hw = pianoSpr.height;
+      const x = lerp(-Lw, W + Lw, q), y = lerp(H * 0.64, H * 0.3, q) + Math.sin(S.piano.t * 1.7) * 3 - shift;
+      const ang = lerp(-0.5, 0.7, q) + Math.sin(S.piano.t * 2.1) * 0.08;
+      g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); g.rotate(ang); g.drawImage(pianoSpr, -Math.round(Lw / 2), -Math.round(Hw / 2)); g.restore();
+    }
+    if (!calm()) wind.draw(g, 0);
+
+    // the disk
+    const bob = Math.sin(t * 1.3) * 2, sway = calm() ? 0 : Math.sin(t * 0.9) * 3;   // Calmer Effects: no rocking left and right
+    const jit = calm() || Math.random() < 0.5 ? 0 : Math.round(rand(-1, 1));
+    const bx = L.cx + Math.round(sway), by = L.cy + Math.round(bob) + jit - Math.round(shift * 0.75);
+    if (S.shown) {
+      if (!calm()) for (const s of S.speed) { g.fillStyle = s.c; g.fillRect(bx + s.x, Math.round(by + s.y), 1, Math.round(s.len)); }
+      if (S.glow > 0.01) {   // oracle mode: a warm, breathing glow and a few motes circling the disk
+        const gx = bx, gy = by - DISK_UP, pul = 0.8 + 0.2 * Math.sin(t * 3), ga = g.globalAlpha;
+        [[100, '#7a5cff', 0.20], [84, '#b79cff', 0.22], [68, '#ffe27a', 0.26], [57, '#fff6c8', 0.32]].forEach(([r, c, a], i) => {
+          g.globalAlpha = S.glow * pul * a; A42.px.circle(g, gx, gy, r + Math.round(Math.sin(t * 2 + i) * 2), c);
+        });
+        g.globalAlpha = S.glow;
+        for (let i = 0; i < 7; i++) {
+          const a = t * 0.9 + (i / 7) * TAU, rr = 62 + Math.sin(t * 1.7 + i * 2) * 8, mx = Math.round(gx + Math.cos(a) * rr), my = Math.round(gy + Math.sin(a) * rr * 0.72);
+          const big = (Math.floor(t * 4) + i) % 3 === 0;
+          R(g, mx, my, 1, 1, P.white); R(g, mx - 1, my, 3, 1, P.goldHi); R(g, mx, my - 1, 1, 3, P.goldHi);
+          if (big) { R(g, mx - 2, my, 5, 1, P.white); R(g, mx, my - 2, 1, 5, P.white); }
+        }
+        g.globalAlpha = ga;
+      }
+      renderDisk(t);
+      let scale = 1;
+      if (S.pop < 0.07) scale = 0.4; else if (S.pop < 0.14) scale = 1.25; else if (S.pop < 0.21) scale = 0.9;
+      const cyD = by - DISK_UP;
+      if (scale !== 1) {
+        const w = Math.round(FPW * scale), h = Math.round(FPH * scale);
+        g.drawImage(fpCv, Math.round(bx - w / 2), Math.round(cyD - h / 2), w, h);
+      } else {
+        g.drawImage(fpCv, bx - BO.x, cyD - BO.y);
+      }
+      if (!calm()) for (const pr of S.parts) { g.fillStyle = pr.c; g.fillRect(Math.round(bx + pr.x), Math.round(by + pr.y), pr.w, 2); }
+    }
+    for (const pf of S.puffs) {
+      const k = 1 - pf.age / pf.life, r = pf.r * k;
+      A42.px.circle(g, bx + pf.x, by + pf.y, r + 1, P.cloudLo);
+      A42.px.circle(g, bx + pf.x, by + pf.y - 1, Math.max(0, r - 0.5), pf.r > 7 ? P.cloudHi : P.cloud);
+    }
+    for (const sp of S.sparks) {
+      const x = Math.round(bx + sp.x), y = Math.round(by + sp.y), big = sp.age < sp.life * 0.5;
+      g.fillStyle = P.gold; g.fillRect(x - (big ? 2 : 1), y, big ? 5 : 3, 1); g.fillRect(x, y - (big ? 2 : 1), 1, big ? 5 : 3);
+      g.fillStyle = P.white; g.fillRect(x, y, 1, 1);
+    }
+    if (S.ex && S.ex.t >= 0) {
+      [[44, -64], [54, -58], [64, -52]].forEach((o, i) => {
+        if (S.ex.t < i * 0.06) return;
+        const hop = Math.round(Math.abs(Math.sin(S.ex.t * 18 + i)) * -2);
+        g.drawImage(exclaimSpr, bx + o[0], by + o[1] + hop);
+      });
+    }
+    // fall-height zoom into the grass for the last moment
+    if (S.phase === 'pitch' && S.left < 0.8) {
+      const f = (0.8 - S.left) / 0.8, z = 1 + f * f * 5, zg = zoomCv.getContext('2d');
+      const sw = W / z, sh = H / z;
+      zg.drawImage(grassTex, (W - sw) / 2, (H - sh) / 2, sw, sh, 0, 0, W, H);
+      A42.drawDithered(g, zoomCv, 0, 0, W, H, clamp(f * 2.2, 0, 1));
+    }
+    if (S.shown) {
+      const sec = Math.max(0, Math.ceil(S.left)), hot = sec <= 10, col = hot ? (Math.floor(S.t * 4) % 2 ? P.red : P.goldHi) : P.white;
+      drawTimer(g, W, H, Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'), col);
+    }
+    if (warp) drawWarp(g, W, H);
+  }
+
+
+  /* ====================================================================
+   * THE SPEECH BUBBLE (its own canvas, so the text size can be set apart from the disk and the sky)
+   * The canvas has one pixel per device pixel; the bubble is drawn at a whole number of device pixels per
+   * bubble pixel, so the little pixel font stays crisp. Bigger Text raises that number. If a long message
+   * would not fit above the disk, it steps down a size for that one message.
+   * ================================================================== */
+  const bubCv = document.createElement('canvas');
+  bubCv.id = 'bubble'; bubCv.setAttribute('aria-hidden', 'true'); document.body.appendChild(bubCv);
+  const bg = bubCv.getContext('2d');
+  const DPR = () => window.devicePixelRatio || 1;
+  function unitK() {
+    const dpr = DPR(), m = Math.min(window.innerWidth, window.innerHeight);
+    let u = clamp(m / 320, 1.5, 2.75);                  // CSS pixels per bubble pixel
+    if (A42.settings.get('big')) u *= 1.4;
+    return Math.max(1, Math.round(u * dpr + 0.4));     // a whole number of device pixels, leaning up
+  }
+  function sizeBubbleCanvas() {
+    const dpr = DPR(), w = Math.max(1, Math.round(window.innerWidth * dpr)), h = Math.max(1, Math.round(window.innerHeight * dpr));
+    bubCv.width = w; bubCv.height = h; bubCv.style.width = window.innerWidth + 'px'; bubCv.style.height = window.innerHeight + 'px';
+  }
+  sizeBubbleCanvas();
+  window.addEventListener('resize', () => { sizeBubbleCanvas(); if (S && S.crash && S.crash.panel) { buildCrashPanel(); if (btnShown) btn.show(S.crash.btnY); } });
+  A42.settings.onChange(() => { if (S && S.crash && S.crash.panel && S.crash.pk !== unitK()) { buildCrashPanel(); if (btnShown) btn.show(S.crash.btnY); } });
+
+  function drawOverlay() {
+    bg.setTransform(1, 0, 0, 1, 0, 0); bg.clearRect(0, 0, bubCv.width, bubCv.height); bg.imageSmoothingEnabled = false;
+    if (!S) return;
+    const dpr = DPR(), vw = window.innerWidth;
+    if (S.phase === 'crash') {
+      const C = S.crash;
+      if (!C.panel || C.t <= 0.9) return;
+      if (C.pk !== unitK()) { buildCrashPanel(); if (btnShown) btn.show(C.btnY); }
+      bg.globalAlpha = clamp((C.t - 0.9) / 0.5, 0, 1);
+      bg.drawImage(C.panel, Math.round(C.pxCss * dpr), Math.round(C.pyCss * dpr), C.panel.width * C.pk, C.panel.height * C.pk);
+      bg.globalAlpha = 1;
+      return;
+    }
+    const b = S.bubble; if (!b) return;
+    const L = layout(), tipX = (L.cx + 6) * A42.S * dpr, tipY = (L.cy - 54) * A42.S * dpr, inset = A42.insets.t * A42.S * dpr;
+    const maxCss = Math.min(vw - 24, A42.settings.get('big') ? 600 : 500);
+    const fits = k => {
+      const maxW = Math.min(maxCss * dpr / k, bubCv.width / k - 28), lines = A42.font.wrapRuns(b.runs, maxW - 14, 's');
+      return tipY - 12 * k - (lines.length * 12 + 10) * k >= inset + 7 * k;
+    };
+    let k = unitK(); const minK = Math.max(1, Math.ceil(1.5 * dpr));
+    while (k > minK && !fits(k)) k--;
+    bg.setTransform(k, 0, 0, k, 0, 0); bg.imageSmoothingEnabled = false;
+    const res = A42.bubble(bg, { style: 'speech', x: tipX / k, y: tipY / k, runs: b.runs, t: b.t, maxW: maxCss * dpr / k, cps: cps(), instant: b.instant, minY: inset / k, sw: bubCv.width / k, tail: 12 });
+    if (res.chars > b.lastChars) { if ((res.chars >> 1) !== (b.lastChars >> 1)) A42.sfx.play('blip'); b.lastChars = res.chars; }
+    b.done = res.done; if (res.done && b.doneAt === null) b.doneAt = b.t;
+    b.rect = { x: res.x * k / dpr, y: res.y * k / dpr, w: res.w * k / dpr, h: res.h * k / dpr };   // CSS pixels, for taps
+    bg.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /* ====================================================================
+   * INPUT
+   * ================================================================== */
+  function overDisk(x, y) {
+    if (!S || !S.shown) return false;
+    const L = layout();
+    return x > L.cx - 48 && x < L.cx + 48 && y > L.cy - 66 && y < L.cy + 30;
+  }
+  function overBubble(x, y) {
+    const r = S && S.bubble && S.bubble.rect; if (!r) return false;
+    const cx = x * A42.S, cy = y * A42.S;
+    return cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h;
+  }
+
+  /* ====================================================================
+   * THE QUESTION BUTTONS (plain HTML buttons so they read well and work with a keyboard: 1 to 4)
+   * ================================================================== */
+  const choicesEl = document.createElement('div');
+  choicesEl.id = 'choices'; choicesEl.hidden = true; choicesEl.setAttribute('role', 'group'); choicesEl.setAttribute('aria-label', 'Questions you can ask');
+  document.body.appendChild(choicesEl);
+  function measure() { barH = choicesEl.hidden ? 0 : Math.max(0, window.innerHeight - choicesEl.getBoundingClientRect().top + 4); }   // CSS pixels from the screen bottom to the top of the bar
+  function showChoices(opts) {
+    choicesEl.innerHTML = '';
+    opts.forEach((q, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'choice';
+      const n = document.createElement('span'); n.className = 'num'; n.setAttribute('aria-hidden', 'true'); n.textContent = String(i + 1);
+      b.append(n, document.createTextNode(q.q));
+      b.addEventListener('click', () => { A42.sfx.play('pop'); choose(q); });
+      choicesEl.appendChild(b);
+    });
+    choicesEl.hidden = false; measure();
+  }
+  function hideChoices() { choicesEl.hidden = true; choicesEl.innerHTML = ''; barH = 0; }
+  window.addEventListener('resize', () => setTimeout(measure, 60));
+
+  /* ====================================================================
+   * BOOT
+   * ================================================================== */
+  A42.ui.soundToggle();
+  const linksEl = document.createElement('div'); linksEl.id = 'toplinks';
+  const link = (text, href, label, kind, alt) => {
+    const a = document.createElement('a'); a.className = 'toplink' + (alt ? ' alt' : ''); a.href = href; a.textContent = text; a.setAttribute('aria-label', label);
+    a.addEventListener('click', () => hit(kind)); linksEl.appendChild(a);
+  };
+  if (RF.resumeUrl) link('R\u00c9SUM\u00c9', RF.resumeUrl, 'Open the r\u00e9sum\u00e9 of ' + RF.name, 'resume', false);
+  if (RF.folioUrl) link('PORTFOLIO', RF.folioUrl, 'Open the portfolio of ' + RF.name, 'folio', true);
+  document.body.appendChild(linksEl);
+
+  /* ====================================================================
+   * SETTINGS WINDOW (replaces the kit's: no traveller name, no tapping, no about)
+   * Sound (on/off, volume, music, background sounds), text size, text speed, reading time, calmer effects.
+   * ================================================================== */
+  A42.ui.settings = function () {
+    const St = A42.settings, sfx = A42.sfx, wrap = document.createElement('div'); wrap.className = 'a42-set';
+    const section = (title, hint) => {
+      const d = document.createElement('div'), h = document.createElement('h3'); h.textContent = title; d.appendChild(h);
+      if (hint) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = hint; d.hintEl = p; }
+      wrap.appendChild(d); return d;
+    };
+    const seg = (parent, opts, cur, onPick, label) => {
+      const row = document.createElement('div'); row.className = 'a42-seg'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', label);
+      const btns = opts.map(([v, text]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-pressed', String(v === cur()));
+        b.addEventListener('click', () => { onPick(v); btns.forEach((x, i) => x.setAttribute('aria-pressed', String(opts[i][0] === cur()))); sfx.play('tick'); });
+        row.appendChild(b); return b;
+      });
+      parent.appendChild(row); if (parent.hintEl) parent.appendChild(parent.hintEl);
+    };
+    const snd = section('SOUND');
+    seg(snd, [['on', 'Sound on'], ['off', 'Sound off']], () => sfx.muted ? 'off' : 'on', v => { sfx.setMuted(v === 'off'); if (v === 'on') sfx.play('pop'); }, 'Sound');
+    const vol = document.createElement('input'); vol.type = 'range'; vol.min = '0'; vol.max = '100'; vol.value = String(Math.round(St.get('volume') * 100)); vol.setAttribute('aria-label', 'Volume');
+    vol.addEventListener('input', () => St.set('volume', Number(vol.value) / 100)); vol.addEventListener('change', () => sfx.play('blip'));
+    const vl = document.createElement('p'); vl.className = 'hint'; vl.textContent = 'Volume'; snd.append(vl, vol);
+    seg(snd, [[true, 'Music on'], [false, 'Music off']], () => A42.music.isOn(), v => A42.music.set(v), 'Music');
+    const mh = document.createElement('p'); mh.className = 'hint'; mh.textContent = 'A quiet tune after Pachelbel\'s Canon in D. It only plays while sound is on.'; snd.appendChild(mh);
+    seg(snd, [[true, 'Background sounds on'], [false, 'Background sounds off']], () => St.get('ambience'), v => St.set('ambience', v), 'Background sounds');
+    seg(section('TEXT SIZE', 'The words the disk says, and the question buttons.'), [[false, 'Normal'], [true, 'Bigger']], () => !!St.get('big'), v => St.set('big', v), 'Text size');
+    seg(section('TEXT SPEED', 'How fast the disk\'s words appear.'), [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], () => opt('tspeed', 'normal'), v => St.set('tspeed', v), 'Text speed');
+    seg(section('TIME TO READ', 'How long each message stays up. It follows the length of the message (Normal is an average reading speed), plus a moment at the end. Tap the disk or its words to move on sooner.'), [['normal', 'Normal'], ['long', 'Long'], ['longer', 'Longer']], () => opt('hold', 'normal'), v => St.set('hold', v), 'Time to read');
+    seg(section('CALMER EFFECTS', 'Turns off screen shakes, white flashes, the wind streaks and the gentle rocking. The clouds keep drifting.'), [[false, 'Off'], [true, 'On']], () => !!St.get('calm'), v => St.set('calm', v), 'Calmer effects');
+    A42.ui.dialog({ title: 'SETTINGS', content: wrap, buttons: [{ label: 'Done', primary: true }] });
+  };
+
+  // after the crash: two buttons side by side. The big round red one starts the fall again; the gold one opens the resume
+  const btn = A42.ui.buttonRow([
+    {
+      round: { size: 44, icon: 'restart' }, face: P.red, faceHi: '#ff9aa4', side: P.redDk, sideDk: '#7a1226',
+      label: 'Restart. Fall again.',
+      onPress() { hit('again'); btn.hide(); warp = { t: 0, didReset: false }; A42.sfx.play('warp'); }
+    }
+  ].concat(RF.resumeUrl ? [{
+      square: { size: 40, icon: 'house' },
+      label: 'Open the r\u00e9sum\u00e9 of ' + RF.name + '.',
+      onPress() { hit('resume'); location.href = RF.resumeUrl; }
+    }] : []));
+
+  S = fresh();
+  A42.sfx.loop('wind', true);
+  const stageRef = A42.stage({
+    minDim: 180,
+    label: 'A floppy disk falling through the sky, answering questions about ' + RF.name + '. Choose a question with the buttons, or press 1 to 4.',
+    resize: onResize,
+    update,
+    draw,
+    pointer(type, x, y) {
+      if (type !== 'down' || !S || S.phase !== 'fall') return;
+      if (!overDisk(x, y) && !overBubble(x, y)) return;
+      if (!tapMessage() && S.canAsk && overDisk(x, y)) ask();
+    },
+    hover(x, y) {
+      return !!(S && S.phase === 'fall' && (overDisk(x, y) || overBubble(x, y)) && (S.canAsk || (S.bubble && S.bubble.hold)));
+    },
+    key(e) {
+      const tag = (e.target && e.target.tagName) || '';
+      if (S && S.choosing && /^[1-4]$/.test(e.key)) { const q = S.pool[Number(e.key) - 1]; if (q) { e.preventDefault(); choose(q); } return; }
+      if ((e.key === 'Enter' || e.key === ' ') && tag !== 'BUTTON' && tag !== 'A') { e.preventDefault(); if (!tapMessage() && S && S.canAsk) ask(); }
+    }
+  });
+  if (A42.flag('debug')) {   // testing only (?debug=1): look at the state, and run frames by hand when the browser pane throttles animation
+    window.__rxState = () => S;
+    window.__rxFrame = n => { for (let i = 0; i < n; i++) { update(0.05); draw(stageRef.ctx, A42.W, A42.H); } };
+  }
+})();
+</script>
+</body>
+</html>
